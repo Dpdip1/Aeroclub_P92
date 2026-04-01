@@ -1,0 +1,1842 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Aeroclub P92 · Aeródromos Restringidos VFR</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css"/>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<style>
+:root {
+  --white: #ffffff;
+  --bg: #fafafa;
+  --gray-50: #f8f9fa;
+  --gray-100: #f1f3f5;
+  --gray-200: #e9ecef;
+  --gray-300: #dee2e6;
+  --gray-400: #ced4da;
+  --gray-500: #adb5bd;
+  --gray-600: #868e96;
+  --gray-700: #495057;
+  --gray-800: #343a40;
+  --gray-900: #212529;
+  --blue: #1a73e8;
+  --blue-light: #e8f0fe;
+  --blue-dark: #1557b0;
+  --green: #0d9e6c;
+  --green-bg: #e6f7f0;
+  --red: #dc3545;
+  --red-bg: #fce8e8;
+  --amber: #f59f00;
+  --amber-bg: #fff9db;
+  --sky: #0ea5e9;
+  --mono: 'JetBrains Mono', monospace;
+  --sans: 'Instrument Sans', -apple-system, sans-serif;
+  --radius: 8px;
+  --radius-lg: 12px;
+  --shadow-sm: 0 1px 2px rgba(0,0,0,0.04);
+  --shadow: 0 1px 3px rgba(0,0,0,0.06), 0 4px 12px rgba(0,0,0,0.04);
+  --shadow-lg: 0 4px 24px rgba(0,0,0,0.08);
+  --transition: 0.2s ease;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html { font-size: 15px; scroll-behavior: smooth; }
+body {
+  background: var(--white);
+  color: var(--gray-900);
+  font-family: var(--sans);
+  min-height: 100vh;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ── HEADER ── */
+.header {
+  background: var(--white);
+  border-bottom: 1px solid var(--gray-200);
+  position: sticky;
+  top: 0;
+  z-index: 300;
+}
+.header-inner {
+  max-width: 1360px;
+  margin: 0 auto;
+  padding: 0 24px;
+  height: 60px;
+  display: flex;
+  align-items: center;
+  gap: 20px;
+}
+.logo {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  text-decoration: none;
+  flex-shrink: 0;
+}
+.logo-icon {
+  width: 38px; height: 38px;
+  background: linear-gradient(135deg, var(--blue), var(--sky));
+  border-radius: 10px;
+  display: flex; align-items: center; justify-content: center;
+  color: white;
+  font-size: 18px;
+  box-shadow: 0 2px 8px rgba(26,115,232,0.3);
+}
+.logo-text {
+  display: flex;
+  flex-direction: column;
+}
+.logo-title {
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: var(--gray-900);
+  letter-spacing: -0.3px;
+  line-height: 1.2;
+}
+.logo-title span { color: var(--blue); }
+.logo-sub {
+  font-size: 0.68rem;
+  color: var(--gray-500);
+  font-family: var(--mono);
+  letter-spacing: 0.3px;
+}
+.header-count {
+  font-family: var(--mono);
+  font-size: 0.72rem;
+  color: var(--gray-500);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding-left: 20px;
+  border-left: 1px solid var(--gray-200);
+}
+.dot-pulse {
+  width: 7px; height: 7px;
+  border-radius: 50%;
+  background: var(--green);
+  animation: pulse 2s infinite;
+}
+@keyframes pulse { 0%,100% { opacity:1; } 50% { opacity:0.4; } }
+
+.header-nav {
+  margin-left: auto;
+  display: flex;
+  gap: 4px;
+}
+.nav-btn {
+  background: none;
+  border: none;
+  color: var(--gray-600);
+  font-family: var(--sans);
+  font-size: 0.82rem;
+  font-weight: 500;
+  padding: 8px 16px;
+  border-radius: var(--radius);
+  cursor: pointer;
+  transition: all var(--transition);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.nav-btn:hover { background: var(--gray-100); color: var(--gray-800); }
+.nav-btn.active {
+  background: var(--blue);
+  color: var(--white);
+  box-shadow: 0 2px 8px rgba(26,115,232,0.25);
+}
+.nav-badge {
+  background: var(--red);
+  color: white;
+  font-size: 0.62rem;
+  font-weight: 600;
+  border-radius: 10px;
+  padding: 1px 6px;
+  line-height: 1.5;
+}
+
+/* ── SEARCH HERO ── */
+.search-hero {
+  background: linear-gradient(180deg, var(--gray-50) 0%, var(--white) 100%);
+  border-bottom: 1px solid var(--gray-200);
+  padding: 28px 24px 24px;
+}
+.search-hero-inner {
+  max-width: 1360px;
+  margin: 0 auto;
+}
+.search-label {
+  font-family: var(--mono);
+  font-size: 0.68rem;
+  color: var(--gray-500);
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  margin-bottom: 10px;
+}
+.search-row {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}
+.search-box {
+  position: relative;
+  flex: 1;
+  max-width: 640px;
+}
+.search-icon {
+  position: absolute;
+  left: 16px; top: 50%;
+  transform: translateY(-50%);
+  color: var(--gray-400);
+  font-size: 16px;
+  pointer-events: none;
+}
+#searchInput {
+  width: 100%;
+  border: 2px solid var(--gray-300);
+  background: var(--white);
+  color: var(--gray-900);
+  font-family: var(--sans);
+  font-size: 0.95rem;
+  padding: 12px 16px 12px 44px;
+  border-radius: var(--radius-lg);
+  outline: none;
+  transition: all var(--transition);
+  box-shadow: var(--shadow-sm);
+}
+#searchInput:focus {
+  border-color: var(--blue);
+  box-shadow: 0 0 0 4px rgba(26,115,232,0.12), var(--shadow);
+}
+#searchInput::placeholder { color: var(--gray-400); }
+.count-chip {
+  font-family: var(--mono);
+  font-size: 0.75rem;
+  color: var(--gray-600);
+  background: var(--white);
+  border: 1px solid var(--gray-200);
+  padding: 8px 16px;
+  border-radius: var(--radius);
+  white-space: nowrap;
+  box-shadow: var(--shadow-sm);
+}
+.count-chip b { color: var(--blue); }
+
+/* ── MAIN ── */
+.main {
+  max-width: 1360px;
+  margin: 0 auto;
+  padding: 24px;
+}
+
+/* ── TABLE ── */
+.table-wrap {
+  border: 1px solid var(--gray-200);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  background: var(--white);
+  box-shadow: var(--shadow-sm);
+}
+.table-bar {
+  padding: 10px 16px;
+  background: var(--gray-50);
+  border-bottom: 1px solid var(--gray-200);
+  font-family: var(--mono);
+  font-size: 0.68rem;
+  color: var(--gray-500);
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+}
+.t-scroll { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-size: 0.84rem; }
+thead th {
+  background: var(--gray-50);
+  font-weight: 600;
+  font-size: 0.7rem;
+  letter-spacing: 0.4px;
+  text-transform: uppercase;
+  color: var(--gray-500);
+  padding: 10px 14px;
+  text-align: left;
+  border-bottom: 1px solid var(--gray-200);
+  white-space: nowrap;
+  position: sticky;
+  top: 0;
+}
+tbody tr {
+  border-bottom: 1px solid var(--gray-100);
+  cursor: pointer;
+  transition: background var(--transition);
+}
+tbody tr:last-child { border-bottom: none; }
+tbody tr:hover { background: var(--blue-light); }
+tbody tr.sel { background: var(--blue-light); }
+tbody tr.sel td:first-child { box-shadow: inset 3px 0 0 var(--blue); }
+td { padding: 10px 14px; vertical-align: middle; }
+.td-icao {
+  font-family: var(--mono);
+  font-size: 0.8rem;
+  font-weight: 500;
+  color: var(--blue);
+  white-space: nowrap;
+}
+.td-name { font-weight: 600; color: var(--gray-800); }
+.td-city { color: var(--gray-600); font-size: 0.8rem; }
+.td-elev { font-family: var(--mono); font-size: 0.75rem; color: var(--gray-500); white-space: nowrap; }
+.td-contact a {
+  color: var(--gray-600);
+  text-decoration: none;
+  font-size: 0.76rem;
+}
+.td-contact a:hover { color: var(--blue); }
+.btn-vfr {
+  display: inline-flex; align-items: center; gap: 4px;
+  font-family: var(--mono);
+  font-size: 0.68rem;
+  color: var(--green);
+  background: var(--green-bg);
+  border: none;
+  padding: 4px 10px;
+  border-radius: 6px;
+  cursor: pointer;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: all var(--transition);
+  font-weight: 500;
+}
+.btn-vfr:hover { background: #c6f0df; }
+.no-data { color: var(--gray-400); font-size: 0.75rem; }
+
+.empty {
+  text-align: center;
+  padding: 48px 20px;
+  color: var(--gray-400);
+  font-size: 0.9rem;
+}
+.empty-icon { font-size: 2.5rem; display: block; margin-bottom: 12px; opacity: 0.3; }
+
+/* ── DETAIL PANEL ── */
+#detailPanel {
+  display: none;
+  margin-top: 24px;
+  animation: fadeUp 0.3s ease;
+}
+@keyframes fadeUp { from { opacity:0; transform:translateY(10px); } to { opacity:1; transform:translateY(0); } }
+
+.dp-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 16px;
+}
+.dp-title {
+  font-size: 0.72rem;
+  font-family: var(--mono);
+  color: var(--gray-500);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+.btn-close {
+  background: var(--white);
+  border: 1px solid var(--gray-300);
+  color: var(--gray-600);
+  font-family: var(--sans);
+  font-size: 0.78rem;
+  font-weight: 500;
+  padding: 6px 14px;
+  border-radius: var(--radius);
+  cursor: pointer;
+  transition: all var(--transition);
+}
+.btn-close:hover { background: var(--gray-100); border-color: var(--gray-400); }
+
+.dp-grid {
+  display: grid;
+  grid-template-columns: 340px 1fr;
+  gap: 16px;
+}
+@media (max-width: 860px) { .dp-grid { grid-template-columns: 1fr; } }
+
+/* Info Card */
+.dp-card {
+  border: 1px solid var(--gray-200);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  background: var(--white);
+  box-shadow: var(--shadow-sm);
+}
+.dp-card-top {
+  padding: 20px;
+  background: linear-gradient(135deg, var(--gray-50), var(--white));
+  border-bottom: 1px solid var(--gray-200);
+}
+.dp-icao {
+  font-family: var(--mono);
+  font-size: 1.6rem;
+  font-weight: 700;
+  color: var(--blue);
+  line-height: 1;
+  margin-bottom: 4px;
+}
+.dp-name {
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--gray-800);
+  line-height: 1.3;
+}
+.dp-city-tag {
+  margin-top: 8px;
+  display: inline-block;
+  font-family: var(--mono);
+  font-size: 0.68rem;
+  color: var(--gray-600);
+  background: var(--gray-100);
+  padding: 3px 10px;
+  border-radius: 20px;
+}
+.dp-fields { padding: 16px 20px; }
+.dp-field {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--gray-100);
+  font-size: 0.82rem;
+}
+.dp-field:last-child { border-bottom: none; }
+.dp-fl {
+  color: var(--gray-500);
+  font-size: 0.72rem;
+  font-family: var(--mono);
+  flex-shrink: 0;
+  min-width: 80px;
+}
+.dp-fv {
+  color: var(--gray-800);
+  text-align: right;
+  word-break: break-word;
+  line-height: 1.4;
+}
+.dp-fv a { color: var(--blue); text-decoration: none; }
+.dp-fv a:hover { text-decoration: underline; }
+
+/* Services Tags */
+.svc-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; padding: 0 20px 16px; }
+.svc-tag {
+  font-size: 0.68rem;
+  font-family: var(--mono);
+  padding: 4px 10px;
+  border-radius: 20px;
+  font-weight: 500;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.svc-yes { background: var(--green-bg); color: var(--green); }
+.svc-no { background: var(--gray-100); color: var(--gray-400); }
+.svc-warn { background: var(--amber-bg); color: var(--amber); }
+
+/* VFR Card */
+.vfr-card {
+  border: 1px solid var(--gray-200);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  background: var(--white);
+  display: flex;
+  flex-direction: column;
+  box-shadow: var(--shadow-sm);
+}
+.vfr-card-top {
+  padding: 12px 20px;
+  border-bottom: 1px solid var(--gray-200);
+  background: var(--gray-50);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.vfr-label {
+  font-family: var(--mono);
+  font-size: 0.68rem;
+  color: var(--gray-500);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.vfr-ext-link {
+  font-family: var(--mono);
+  font-size: 0.7rem;
+  color: var(--blue);
+  text-decoration: none;
+  border: 1px solid var(--gray-300);
+  padding: 4px 12px;
+  border-radius: 6px;
+  transition: all var(--transition);
+  font-weight: 500;
+}
+.vfr-ext-link:hover { background: var(--blue-light); border-color: var(--blue); }
+#vfrBody {
+  padding: 0;
+  flex: 1;
+  overflow-y: auto;
+  max-height: 80vh;
+  font-size: 0.84rem;
+  line-height: 1.6;
+  color: var(--gray-800);
+}
+#vfrBody .vfr-no-data,
+#vfrBody.loading {
+  padding: 20px;
+}
+/* Scoped styles for embedded ENAIRE content */
+.enaire-embed {
+  padding: 0;
+  background: #fff;
+}
+.enaire-embed img {
+  max-width: 100%;
+  height: auto;
+  display: block;
+  margin: 8px auto;
+}
+.enaire-embed table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.8rem;
+  margin: 8px 0;
+}
+.enaire-embed table th,
+.enaire-embed table td {
+  padding: 6px 10px;
+  border: 1px solid var(--gray-200);
+  text-align: left;
+  font-size: 0.78rem;
+  vertical-align: top;
+  background: var(--white);
+  color: var(--gray-800);
+}
+.enaire-embed table th {
+  background: var(--gray-50);
+  font-weight: 600;
+  color: var(--gray-600);
+  font-size: 0.72rem;
+  text-transform: uppercase;
+}
+.enaire-embed h1, .enaire-embed h2, .enaire-embed h3,
+.enaire-embed h4, .enaire-embed h5 {
+  font-family: var(--sans);
+  color: var(--blue);
+  margin: 20px 20px 8px;
+  padding-bottom: 6px;
+  border-bottom: 2px solid var(--blue-light);
+}
+.enaire-embed h1 { font-size: 1.15rem; }
+.enaire-embed h2 { font-size: 0.95rem; }
+.enaire-embed h3, .enaire-embed h4 { font-size: 0.82rem; font-weight: 600; }
+.enaire-embed p, .enaire-embed div.texto,
+.enaire-embed blockquote, .enaire-embed li {
+  padding: 2px 20px;
+  font-size: 0.82rem;
+  line-height: 1.65;
+  color: var(--gray-700);
+}
+.enaire-embed blockquote {
+  background: var(--gray-50);
+  border-left: 3px solid var(--blue);
+  margin: 8px 20px;
+  padding: 10px 16px;
+  border-radius: 0 6px 6px 0;
+}
+.enaire-embed a {
+  color: var(--blue);
+  text-decoration: none;
+}
+.enaire-embed a:hover { text-decoration: underline; }
+.enaire-embed hr {
+  border: none;
+  border-top: 1px solid var(--gray-200);
+  margin: 16px 20px;
+}
+.enaire-embed .freq-badge {
+  display: inline-block;
+  font-family: var(--mono);
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--blue);
+  background: var(--blue-light);
+  padding: 4px 12px;
+  border-radius: 6px;
+  margin: 4px 20px;
+}
+#vfrBody.loading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  gap: 12px;
+  min-height: 200px;
+  color: var(--gray-400);
+  font-family: var(--mono);
+  font-size: 0.75rem;
+}
+.spinner {
+  width: 28px; height: 28px;
+  border: 2.5px solid var(--gray-200);
+  border-top-color: var(--blue);
+  border-radius: 50%;
+  animation: spin 0.7s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* VFR content styling */
+.vfr-section { margin-bottom: 20px; }
+.vfr-section-title {
+  font-family: var(--mono);
+  font-size: 0.68rem;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: var(--blue);
+  font-weight: 500;
+  border-bottom: 2px solid var(--blue-light);
+  padding-bottom: 6px;
+  margin-bottom: 12px;
+}
+.vfr-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 8px;
+}
+.vfr-chip {
+  background: var(--gray-50);
+  border: 1px solid var(--gray-200);
+  border-radius: var(--radius);
+  padding: 10px 14px;
+}
+.vfr-chip-label {
+  font-family: var(--mono);
+  font-size: 0.62rem;
+  color: var(--gray-500);
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+  margin-bottom: 3px;
+}
+.vfr-chip-val {
+  font-size: 0.85rem;
+  font-weight: 500;
+  color: var(--gray-800);
+}
+.vfr-chip-val.freq {
+  font-family: var(--mono);
+  color: var(--blue);
+  font-size: 1rem;
+  font-weight: 600;
+}
+.vfr-chip-val.fuel { color: var(--green); font-weight: 600; }
+.vfr-proc {
+  background: var(--gray-50);
+  border-left: 3px solid var(--blue);
+  padding: 12px 16px;
+  border-radius: 0 var(--radius) var(--radius) 0;
+  font-size: 0.82rem;
+  line-height: 1.7;
+  color: var(--gray-700);
+  margin-bottom: 8px;
+  white-space: pre-line;
+}
+.vfr-no-data {
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  min-height: 180px;
+  gap: 10px;
+  color: var(--gray-400);
+  font-family: var(--mono);
+  font-size: 0.75rem;
+  text-align: center;
+}
+.vfr-no-data-icon { font-size: 2rem; opacity: 0.25; }
+
+/* ── COMPARADOR ── */
+#comparePanel { display: none; }
+.cmp-bar { display: flex; align-items: center; gap: 8px; margin-bottom: 16px; flex-wrap: wrap; }
+.cmp-lbl { font-family: var(--mono); font-size: 0.72rem; color: var(--gray-500); }
+.cmp-pill {
+  display: inline-flex; align-items: center; gap: 6px;
+  background: var(--gray-50); border: 1px solid var(--gray-300);
+  font-family: var(--mono); font-size: 0.72rem; color: var(--gray-800);
+  padding: 4px 10px; border-radius: 20px;
+}
+.cmp-pill b { color: var(--blue); }
+.cmp-pill-rm { background: none; border: none; cursor: pointer; color: var(--gray-400); font-size: 0.85rem; padding: 0 2px; }
+.cmp-pill-rm:hover { color: var(--red); }
+.btn-clr {
+  margin-left: auto;
+  background: none; border: 1px solid var(--gray-300);
+  color: var(--gray-500); font-family: var(--mono); font-size: 0.72rem;
+  padding: 4px 10px; border-radius: var(--radius); cursor: pointer;
+}
+.btn-clr:hover { background: var(--gray-100); }
+.btn-cmp {
+  display: inline-flex; align-items: center; gap: 4px;
+  background: none; border: 1px solid var(--gray-300); color: var(--gray-500);
+  font-family: var(--mono); font-size: 0.66rem; padding: 4px 9px;
+  border-radius: 6px; cursor: pointer; white-space: nowrap; transition: all var(--transition);
+}
+.btn-cmp:hover { border-color: var(--blue); color: var(--blue); }
+.btn-cmp.on { background: var(--amber-bg); border-color: var(--amber); color: var(--amber); }
+.cmp-table { font-size: 0.82rem; }
+.cmp-table th { font-size: 0.68rem; }
+.cmp-table td { font-size: 0.8rem; }
+.cmp-row-lbl { font-family: var(--mono); font-size: 0.68rem; color: var(--gray-500); text-transform: uppercase; }
+.tag-yes { color: var(--green); font-weight: 500; }
+.tag-no { color: var(--gray-400); }
+.score-wrap { display: flex; align-items: center; gap: 8px; }
+.score-n { font-family: var(--mono); font-size: 0.75rem; font-weight: 600; }
+.score-bar { flex: 1; height: 6px; background: var(--gray-100); border-radius: 3px; overflow: hidden; }
+.score-fill { height: 100%; background: var(--gray-400); border-radius: 3px; transition: width 0.4s; }
+.score-fill.best { background: var(--green); }
+
+/* ── MAP PANEL ── */
+#mapPanel { display: none; }
+.map-container {
+  border: 1px solid var(--gray-200);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  box-shadow: var(--shadow);
+}
+.map-toolbar {
+  padding: 12px 16px;
+  background: var(--gray-50);
+  border-bottom: 1px solid var(--gray-200);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.map-toolbar-label {
+  font-family: var(--mono);
+  font-size: 0.68rem;
+  color: var(--gray-500);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+.filter-btn {
+  font-family: var(--sans);
+  font-size: 0.75rem;
+  font-weight: 500;
+  padding: 5px 12px;
+  border-radius: 20px;
+  border: 1px solid var(--gray-300);
+  background: var(--white);
+  color: var(--gray-600);
+  cursor: pointer;
+  transition: all var(--transition);
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.filter-btn:hover { border-color: var(--blue); color: var(--blue); }
+.filter-btn.active { background: var(--blue); border-color: var(--blue); color: var(--white); }
+.filter-sep { width: 1px; height: 20px; background: var(--gray-200); }
+#map { height: 600px; width: 100%; }
+
+/* Leaflet marker overrides */
+.marker-pin {
+  width: 12px; height: 12px;
+  border-radius: 50%;
+  border: 2px solid white;
+  box-shadow: 0 1px 4px rgba(0,0,0,0.3);
+}
+.leaflet-popup-content-wrapper {
+  border-radius: 10px !important;
+  box-shadow: 0 4px 20px rgba(0,0,0,0.12) !important;
+  font-family: 'Instrument Sans', sans-serif !important;
+}
+.leaflet-popup-content {
+  margin: 14px 16px !important;
+  font-size: 0.82rem !important;
+  line-height: 1.5 !important;
+}
+.popup-icao {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--blue);
+}
+.popup-name { font-weight: 600; color: var(--gray-800); margin: 2px 0 6px; }
+.popup-detail { font-size: 0.75rem; color: var(--gray-600); margin: 2px 0; }
+.popup-tags { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 8px; }
+.popup-tag {
+  font-size: 0.62rem;
+  font-family: 'JetBrains Mono', monospace;
+  padding: 2px 7px;
+  border-radius: 10px;
+  font-weight: 500;
+}
+
+/* ── FOOTER ── */
+
+/* ── CHART DOWNLOAD BUTTONS ── */
+.chart-pdf-btn {
+  display: inline-flex; align-items: center; gap: 5px;
+  background: #dc3545; color: white !important;
+  font-family: var(--mono); font-size: 0.72rem; font-weight: 600;
+  padding: 5px 12px; border-radius: 6px;
+  text-decoration: none; white-space: nowrap;
+  transition: all var(--transition);
+  box-shadow: 0 1px 3px rgba(220,53,69,0.3);
+}
+.chart-pdf-btn:hover { background: #b02a37; transform: translateY(-1px); box-shadow: 0 2px 6px rgba(220,53,69,0.4); }
+.chart-tiff-btn {
+  display: inline-flex; align-items: center; gap: 4px;
+  background: var(--sky); color: white !important;
+  font-family: var(--mono); font-size: 0.68rem; font-weight: 600;
+  padding: 4px 10px; border-radius: 6px;
+  text-decoration: none; white-space: nowrap;
+  transition: all var(--transition);
+}
+.chart-tiff-btn:hover { background: #0284c7; }
+#chartsPanel tbody tr { cursor: default; }
+#chartsPanel tbody tr:hover { background: var(--gray-50); }
+
+footer {
+#enaireFichaWrap .enaire-iframe {
+  width: 100%;
+  border: none;
+  min-height: 800px;
+  background: var(--white);
+}
+#enaireFichaContent .enaire-rendered {
+  padding: 24px;
+  font-family: var(--sans);
+  line-height: 1.6;
+  color: var(--gray-800);
+}
+#enaireFichaContent .enaire-rendered img {
+  max-width: 100%;
+  height: auto;
+  border-radius: var(--radius);
+  margin: 12px 0;
+  box-shadow: var(--shadow);
+}
+#enaireFichaContent .enaire-rendered table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 12px 0;
+  font-size: 0.82rem;
+}
+#enaireFichaContent .enaire-rendered table th,
+#enaireFichaContent .enaire-rendered table td {
+  padding: 8px 12px;
+  border: 1px solid var(--gray-200);
+  text-align: left;
+}
+#enaireFichaContent .enaire-rendered table th {
+  background: var(--gray-50);
+  font-weight: 600;
+  font-size: 0.75rem;
+  color: var(--gray-600);
+}
+#enaireFichaContent .enaire-rendered h1,
+#enaireFichaContent .enaire-rendered h2,
+#enaireFichaContent .enaire-rendered h3 {
+  color: var(--blue);
+  margin: 20px 0 10px;
+  font-weight: 700;
+}
+#enaireFichaContent .enaire-rendered h1 { font-size: 1.3rem; }
+#enaireFichaContent .enaire-rendered h2 { font-size: 1.05rem; border-bottom: 2px solid var(--blue-light); padding-bottom: 6px; }
+#enaireFichaContent .enaire-rendered h3 { font-size: 0.9rem; color: var(--gray-700); }
+#enaireFichaContent .enaire-rendered h4 { font-size: 0.85rem; color: var(--blue-dark); margin: 14px 0 6px; font-weight: 600; }
+#enaireFichaContent .enaire-rendered p { margin: 6px 0; }
+#enaireFichaContent .enaire-rendered a { color: var(--blue); }
+
+footer {
+  margin-top: 48px;
+  padding: 20px 24px;
+  border-top: 1px solid var(--gray-200);
+  font-size: 0.72rem;
+  color: var(--gray-400);
+  text-align: center;
+  font-family: var(--mono);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+footer a { color: var(--blue); text-decoration: none; }
+footer a:hover { text-decoration: underline; }
+.footer-warn {
+  font-size: 0.65rem;
+  color: var(--amber);
+  margin-top: 4px;
+}
+
+/* ── RESPONSIVE ── */
+@media (max-width: 768px) {
+  .header-inner { gap: 10px; padding: 0 14px; }
+  .header-count { display: none; }
+  .nav-btn span.nav-label { display: none; }
+  .main { padding: 16px; }
+  .search-hero { padding: 18px 14px; }
+  .dp-grid { grid-template-columns: 1fr; }
+  #map { height: 400px; }
+}
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<div class="header">
+  <div class="header-inner">
+    <a class="logo" href="#">
+      <div class="logo-icon">✈</div>
+      <div class="logo-text">
+        <div class="logo-title"><span>Aeroclub P92</span></div>
+        <div class="logo-sub">Aeródromos Restringidos · España</div>
+      </div>
+    </a>
+    <div class="header-count">
+      <div class="dot-pulse"></div>
+      <span id="hCount">123</span> aeródromos
+    </div>
+    <div class="header-nav">
+      <button class="nav-btn active" id="htab-search" onclick="showTab('search')">
+        ⊞ <span class="nav-label">Búsqueda</span>
+      </button>
+      <button class="nav-btn" id="htab-map" onclick="showTab('map')">
+        🗺 <span class="nav-label">Mapa</span>
+      </button>
+      <button class="nav-btn" id="htab-charts" onclick="showTab('charts')">
+        🗺 <span class="nav-label">Cartas VFR500</span>
+      </button>
+      <button class="nav-btn" id="htab-compare" onclick="showTab('compare')">
+        ⇌ <span class="nav-label">Comparador</span>
+        <span class="nav-badge" id="cmpBadge" style="display:none">0</span>
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- SEARCH HERO -->
+<div class="search-hero" id="searchHero">
+  <div class="search-hero-inner">
+    <div class="search-label">Buscar aeródromo</div>
+    <div class="search-row">
+      <div class="search-box">
+        <span class="search-icon">🔍</span>
+        <input id="searchInput" type="text" placeholder="Nombre, ICAO, ciudad, operador…" oninput="filterTable()" autocomplete="off">
+      </div>
+      <div class="count-chip"><b id="cntShown">0</b> / <b id="cntTotal">0</b></div>
+    </div>
+  </div>
+</div>
+
+<!-- MAIN -->
+<div class="main">
+
+<!-- ═══ BÚSQUEDA ═══ -->
+<div id="searchPanel">
+  <div class="table-wrap">
+    <div class="table-bar">Listado de aeródromos restringidos — Datos ENAIRE · Uso VFR / ULM</div>
+    <div class="t-scroll">
+      <table>
+        <thead>
+          <tr>
+            <th>ICAO</th>
+            <th>Nombre</th>
+            <th>Localidad</th>
+            <th>Elevación</th>
+            <th>Contacto</th>
+            <th>Ficha VFR</th>
+            <th>Comparar</th>
+          </tr>
+        </thead>
+        <tbody id="tBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- DETAIL -->
+  <div id="detailPanel">
+    <div class="dp-header">
+      <div class="dp-title">Ficha del aeródromo</div>
+      <button class="btn-close" onclick="closeDetail()">✕ Cerrar</button>
+    </div>
+    <div class="dp-grid">
+      <!-- Left: Data Card -->
+      <div>
+        <div class="dp-card">
+          <div class="dp-card-top">
+            <div class="dp-icao" id="dpIcao">—</div>
+            <div class="dp-name" id="dpName">—</div>
+            <div class="dp-city-tag" id="dpCity"></div>
+          </div>
+          <div class="dp-fields">
+            <div class="dp-field"><span class="dp-fl">Operador</span><span class="dp-fv" id="dpOperator">—</span></div>
+            <div class="dp-field"><span class="dp-fl">Elevación</span><span class="dp-fv" id="dpElev">—</span></div>
+            <div class="dp-field"><span class="dp-fl">Lat / Long</span><span class="dp-fv" id="dpCoord">—</span></div>
+            <div class="dp-field"><span class="dp-fl">Horario</span><span class="dp-fv" id="dpHorario">—</span></div>
+            <div class="dp-field"><span class="dp-fl">Teléfono</span><span class="dp-fv" id="dpPhone">—</span></div>
+            <div class="dp-field"><span class="dp-fl">Email</span><span class="dp-fv" id="dpEmail">—</span></div>
+            <div class="dp-field"><span class="dp-fl">Web</span><span class="dp-fv" id="dpUrl">—</span></div>
+          </div>
+          <div class="svc-tags" id="dpServices"></div>
+        </div>
+      </div>
+      <!-- Right: VFR Card -->
+      <div class="vfr-card">
+        <div class="vfr-card-top">
+          <div class="vfr-label">
+            <span style="color:var(--green)">●</span>
+            Datos VFR extraídos
+          </div>
+          <a class="vfr-ext-link" id="vfrExtLink" href="#" target="_blank">↗ Ver original</a>
+        </div>
+        <div id="vfrBody">
+          <div class="vfr-no-data">
+            <span class="vfr-no-data-icon">📋</span>
+            <span>Selecciona un aeródromo para cargar su ficha</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- FICHA ENAIRE COMPLETA -->
+    <div id="enaireFichaWrap" style="display:none; margin-top:20px; animation: fadeUp 0.3s ease;">
+      <div class="vfr-card" style="border:2px solid var(--blue);">
+        <div class="vfr-card-top" style="background:linear-gradient(135deg,var(--blue-light),var(--gray-50));">
+          <div class="vfr-label" style="gap:8px;">
+            <span style="color:var(--blue);font-size:1.1rem;">📄</span>
+            <span style="color:var(--blue);font-weight:600;font-size:0.75rem;">FICHA COMPLETA ENAIRE — Documento oficial</span>
+          </div>
+          <div style="display:flex;gap:8px;align-items:center;">
+            <a class="vfr-ext-link" id="enairePdfLink" href="#" target="_blank" style="background:#dc3545;color:white;border-color:#dc3545;display:none;gap:5px;font-weight:600;" title="Descargar ficha PDF oficial">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="12" y1="18" x2="12" y2="12"/><polyline points="9 15 12 18 15 15"/></svg>
+              PDF
+            </a>
+            <button class="vfr-ext-link" id="enaireFichaToggle" onclick="toggleEnaireCollapse()" style="cursor:pointer;border:1px solid var(--blue);background:var(--white);">▼ Expandir / Colapsar</button>
+            <a class="vfr-ext-link" id="enaireFichaLink" href="#" target="_blank" style="background:var(--blue);color:white;border-color:var(--blue);">↗ Abrir en ENAIRE</a>
+          </div>
+        </div>
+        <div id="enaireFichaBody" style="overflow:hidden; transition: max-height 0.4s ease;">
+          <div id="enaireFichaContent" style="padding:0;">
+            <div class="vfr-no-data" style="min-height:120px;">
+              <span class="vfr-no-data-icon">📄</span>
+              <span>Selecciona un aeródromo para cargar la ficha ENAIRE completa</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- ═══ MAPA ═══ -->
+<div id="mapPanel">
+  <div class="map-container">
+    <div class="map-toolbar">
+      <span class="map-toolbar-label">Filtros:</span>
+      <button class="filter-btn active" data-filter="all" onclick="toggleMapFilter(this)">Todos</button>
+      <button class="filter-btn" data-filter="phone" onclick="toggleMapFilter(this)">📞 Teléfono</button>
+      <button class="filter-btn" data-filter="email" onclick="toggleMapFilter(this)">📧 Email</button>
+      <button class="filter-btn" data-filter="vfr" onclick="toggleMapFilter(this)">📋 Ficha VFR</button>
+      <div class="filter-sep"></div>
+      <span class="map-toolbar-label">Capas:</span>
+      <button class="filter-btn" id="layerStreet" onclick="switchLayer('street')">Calle</button>
+      <button class="filter-btn active" id="layerTopo" onclick="switchLayer('topo')">Topográfico</button>
+      <button class="filter-btn" id="layerSat" onclick="switchLayer('sat')">Satélite</button>
+    </div>
+    <div id="map"></div>
+  </div>
+  <div style="margin-top:12px;font-family:var(--mono);font-size:0.68rem;color:var(--gray-500);text-align:center">
+    🔴 Sin servicios → 🟡 Parcial → 🟢 Bien equipado · Haz clic en un marcador para ver detalles
+  </div>
+</div>
+
+<!-- ═══ CARTAS VFR500 ═══ -->
+<div id="chartsPanel" style="display:none;">
+  <div style="margin-bottom:20px;">
+    <h2 style="font-size:1.1rem;font-weight:700;color:var(--gray-900);margin-bottom:4px;">Cartas VFR500 — ENAIRE</h2>
+    <p style="font-size:0.82rem;color:var(--gray-600);line-height:1.5;">Cartografía Aeronáutica VFR500 de ENAIRE para la navegación en vuelo visual en ruta. Escala 1:500.000 cubriendo la totalidad del territorio español.</p>
+  </div>
+
+  <!-- Warning banner -->
+  <div id="vfr500Warning" style="display:none;padding:16px 20px;background:#fff9db;border:1px solid #f59f00;border-radius:10px;margin-bottom:20px;font-size:0.82rem;color:#946200;">
+    <div style="display:flex;align-items:center;gap:10px;">
+      <span style="font-size:1.3rem;">⏳</span>
+      <div>
+        <strong>Descarga en curso…</strong><br>
+        <span style="font-size:0.78rem;">Ten paciencia: los archivos PDF de las cartas son de gran tamaño (hasta 18 MB). El tiempo de descarga depende de tu conexión y equipo.</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="table-wrap">
+    <div class="table-bar">Cartas de navegación VFR500 — Descarga directa PDF · Fuente: ENAIRE AIP</div>
+    <div class="t-scroll">
+      <table>
+        <thead>
+          <tr>
+            <th>Carta</th>
+            <th>Zona</th>
+            <th>Edición</th>
+            <th style="text-align:center">Descargar PDF</th>
+            <th style="text-align:center">GeoTIFF</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td style="font-family:var(--mono);font-weight:600;color:var(--blue);">VFR500</td>
+            <td class="td-name">Cambios relevantes desde su publicación</td>
+            <td class="td-city">2025</td>
+            <td style="text-align:center"><a href="https://aip.enaire.es/recursos/descargas/VFR500/VFR500_Changes.pdf" target="_blank" onclick="showVfr500Warning()" class="chart-pdf-btn" title="PDF · ~0.3 MB">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="12" y1="18" x2="12" y2="12"/><polyline points="9 15 12 18 15 15"/></svg>
+              PDF</a></td>
+            <td style="text-align:center"><span class="no-data">—</span></td>
+          </tr>
+          <tr>
+            <td style="font-family:var(--mono);font-weight:600;color:var(--blue);">VFR500</td>
+            <td class="td-name">Índice de cartas</td>
+            <td class="td-city">2025</td>
+            <td style="text-align:center"><a href="https://aip.enaire.es/recursos/descargas/VFR500/VFR500_Index_Map_2025.pdf" target="_blank" onclick="showVfr500Warning()" class="chart-pdf-btn" title="PDF · ~1.5 MB">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="12" y1="18" x2="12" y2="12"/><polyline points="9 15 12 18 15 15"/></svg>
+              PDF</a></td>
+            <td style="text-align:center"><span class="no-data">—</span></td>
+          </tr>
+          <tr>
+            <td style="font-family:var(--mono);font-weight:600;color:var(--blue);">GC</td>
+            <td class="td-name">CANARIAS</td>
+            <td class="td-city">ed. 2025</td>
+            <td style="text-align:center"><a href="https://aip.enaire.es/recursos/descargas/VFR500/2025_GC_CANARIAS.pdf" target="_blank" onclick="showVfr500Warning()" class="chart-pdf-btn" title="PDF · ~3.6 MB">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="12" y1="18" x2="12" y2="12"/><polyline points="9 15 12 18 15 15"/></svg>
+              PDF</a></td>
+            <td style="text-align:center"><a href="https://aip.enaire.es/recursos/descargas/VFR500/2025_GC_CANARIAS.zip" target="_blank" onclick="showVfr500Warning()" class="chart-tiff-btn" title="GeoTIFF · ~12 MB">TIFF</a></td>
+          </tr>
+          <tr>
+            <td style="font-family:var(--mono);font-weight:600;color:var(--blue);">LE1</td>
+            <td class="td-name">NORTE</td>
+            <td class="td-city">ed. 2025</td>
+            <td style="text-align:center"><a href="https://aip.enaire.es/recursos/descargas/VFR500/2025_LE1_NORTE.pdf" target="_blank" onclick="showVfr500Warning()" class="chart-pdf-btn" title="PDF · ~18 MB">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="12" y1="18" x2="12" y2="12"/><polyline points="9 15 12 18 15 15"/></svg>
+              PDF</a></td>
+            <td style="text-align:center"><a href="https://aip.enaire.es/recursos/descargas/VFR500/2025_LE1_NORTE.zip" target="_blank" onclick="showVfr500Warning()" class="chart-tiff-btn" title="GeoTIFF · ~56 MB">TIFF</a></td>
+          </tr>
+          <tr>
+            <td style="font-family:var(--mono);font-weight:600;color:var(--blue);">LE2</td>
+            <td class="td-name">NORDESTE</td>
+            <td class="td-city">ed. 2025</td>
+            <td style="text-align:center"><a href="https://aip.enaire.es/recursos/descargas/VFR500/2025_LE2_NORDESTE.pdf" target="_blank" onclick="showVfr500Warning()" class="chart-pdf-btn" title="PDF · ~13 MB">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="12" y1="18" x2="12" y2="12"/><polyline points="9 15 12 18 15 15"/></svg>
+              PDF</a></td>
+            <td style="text-align:center"><a href="https://aip.enaire.es/recursos/descargas/VFR500/2025_LE2_NORDESTE.zip" target="_blank" onclick="showVfr500Warning()" class="chart-tiff-btn" title="GeoTIFF · ~37 MB">TIFF</a></td>
+          </tr>
+          <tr>
+            <td style="font-family:var(--mono);font-weight:600;color:var(--blue);">LE3</td>
+            <td class="td-name">ESTE</td>
+            <td class="td-city">ed. 2024</td>
+            <td style="text-align:center"><a href="https://aip.enaire.es/recursos/descargas/VFR500/2024_LE3_ESTE.pdf" target="_blank" onclick="showVfr500Warning()" class="chart-pdf-btn" title="PDF · ~6.6 MB">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="12" y1="18" x2="12" y2="12"/><polyline points="9 15 12 18 15 15"/></svg>
+              PDF</a></td>
+            <td style="text-align:center"><a href="https://aip.enaire.es/recursos/descargas/VFR500/2024_LE3_ESTE.zip" target="_blank" onclick="showVfr500Warning()" class="chart-tiff-btn" title="GeoTIFF · ~25 MB">TIFF</a></td>
+          </tr>
+          <tr>
+            <td style="font-family:var(--mono);font-weight:600;color:var(--blue);">LE4</td>
+            <td class="td-name">CENTRONORTE</td>
+            <td class="td-city">ed. 2024</td>
+            <td style="text-align:center"><a href="https://aip.enaire.es/recursos/descargas/VFR500/2024_LE4_CENTRONORTE.pdf" target="_blank" onclick="showVfr500Warning()" class="chart-pdf-btn" title="PDF · ~13.5 MB">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="12" y1="18" x2="12" y2="12"/><polyline points="9 15 12 18 15 15"/></svg>
+              PDF</a></td>
+            <td style="text-align:center"><a href="https://aip.enaire.es/recursos/descargas/VFR500/2024_LE4_CENTRONORTE.zip" target="_blank" onclick="showVfr500Warning()" class="chart-tiff-btn" title="GeoTIFF · ~46 MB">TIFF</a></td>
+          </tr>
+          <tr>
+            <td style="font-family:var(--mono);font-weight:600;color:var(--blue);">LE5</td>
+            <td class="td-name">CENTROSUR</td>
+            <td class="td-city">ed. 2024</td>
+            <td style="text-align:center"><a href="https://aip.enaire.es/recursos/descargas/VFR500/2024_LE5_CENTROSUR.pdf" target="_blank" onclick="showVfr500Warning()" class="chart-pdf-btn" title="PDF · ~18 MB">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="12" y1="18" x2="12" y2="12"/><polyline points="9 15 12 18 15 15"/></svg>
+              PDF</a></td>
+            <td style="text-align:center"><a href="https://aip.enaire.es/recursos/descargas/VFR500/2024_LE5_CENTROSUR.zip" target="_blank" onclick="showVfr500Warning()" class="chart-tiff-btn" title="GeoTIFF · ~62 MB">TIFF</a></td>
+          </tr>
+          <tr>
+            <td style="font-family:var(--mono);font-weight:600;color:var(--blue);">LE6</td>
+            <td class="td-name">SUR</td>
+            <td class="td-city">ed. 2024</td>
+            <td style="text-align:center"><a href="https://aip.enaire.es/recursos/descargas/VFR500/2024_LE6_SUR.pdf" target="_blank" onclick="showVfr500Warning()" class="chart-pdf-btn" title="PDF · ~12 MB">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="12" y1="18" x2="12" y2="12"/><polyline points="9 15 12 18 15 15"/></svg>
+              PDF</a></td>
+            <td style="text-align:center"><a href="https://aip.enaire.es/recursos/descargas/VFR500/2024_LE6_SUR.zip" target="_blank" onclick="showVfr500Warning()" class="chart-tiff-btn" title="GeoTIFF · ~45 MB">TIFF</a></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+  <div style="margin-top:12px;font-family:var(--mono);font-size:0.68rem;color:var(--gray-500);text-align:center;">
+    Fuente: <a href="https://aip.enaire.es/AIP/CartasInsigniaImpresas-es.html" target="_blank" style="color:var(--blue)">aip.enaire.es</a> · Cartografía oficial ENAIRE · Uso exclusivo orientativo
+  </div>
+</div>
+
+<!-- ═══ COMPARADOR ═══ -->
+<div id="comparePanel">
+  <div class="cmp-bar">
+    <span class="cmp-lbl">Seleccionados:</span>
+    <div id="cmpPills"></div>
+    <button class="btn-clr" onclick="clearCmp()">✕ Limpiar</button>
+  </div>
+  <div id="cmpEmpty" class="empty">
+    <span class="empty-icon">⇌</span>
+    Añade aeródromos desde búsqueda para compararlos aquí
+  </div>
+  <div class="table-wrap" id="cmpWrap" style="display:none">
+    <div class="table-bar">Comparativa de aeródromos seleccionados</div>
+    <div class="t-scroll">
+      <table class="cmp-table" id="cmpTable"></table>
+    </div>
+  </div>
+</div>
+
+</div><!-- /main -->
+
+<footer>
+  <span>Aeroclub P92 · Datos ENAIRE · Aeródromos Restringidos España</span>
+  <a href="https://guiavfr.enaire.es" target="_blank">guiavfr.enaire.es</a>
+  <span>Uso exclusivo orientativo VFR / ULM</span>
+  <div class="footer-warn">⚠ No usar como única fuente de información aeronáutica oficial. Verificar siempre en documentación ENAIRE.</div>
+</footer>
+
+<script>
+const DATA = [{"NAME_TXT":"MUCHAMIEL","IDENT_TXT":"LEMU","PHONE":"+34-638 555 393;+34-965 956 984","EMAIL":"info@aerodromodemutxamel.es","CITY":"MUCHAMIEL (ALICANTE)","ELEV":"475,00","LAT":"382624N","LONG":"0002826W","LAT_DD":38.44,"LONG_DD":-0.473889,"HORARIO":"L-V: 09:00 a OCASO y S/D: 10:00 a 14:00 (hora local).","VFR_URL":"https://guiavfr.enaire.es/contenido_GuiaVFR/AD/LE_guiaVFR_LEMU.html","IFR":"","OPERATOR":"AERÓDROMO MUTXAMEL, S.L.","URL":""},{"NAME_TXT":"BEAS DE SEGURA","IDENT_TXT":"LEBE","PHONE":"","EMAIL":"coordinacionuaslebe@gmail.com","CITY":"BEAS DE SEGURA (JAEN)","ELEV":"1788,00","LAT":"381616N","LONG":"0025656W","LAT_DD":38.271111,"LONG_DD":-2.948889,"HORARIO":"Sunrise to sunset","VFR_URL":"https://guiavfr.enaire.es/contenido_GuiaVFR/AD/LE_guiaVFR_LEBE.html","IFR":"","OPERATOR":"Ayuntamiento de Beas de Segura. Gestor: Iniciativas Aeroportuarias, S.L","URL":""},{"NAME_TXT":"LOS ALCORES","IDENT_TXT":"LEAH","PHONE":"+34-652 525 755","EMAIL":"aerodromolosalcores@gmail.com","CITY":"","ELEV":"140,00","LAT":"371946N","LONG":"0054325W","LAT_DD":37.329444,"LONG_DD":-5.723611,"HORARIO":"","VFR_URL":"https://guiavfr.enaire.es/contenido_GuiaVFR/AD/LE_guiaVFR_LEAH.html","IFR":"","OPERATOR":"Aeródromo Los Alcores, S.L.","URL":""},{"NAME_TXT":"ROSINOS DE LA REQUEJADA","IDENT_TXT":"LESI","PHONE":"+34-983 419 239","EMAIL":"camestad@jcyl.es","CITY":"ROSINOS DE LA REQUEJADA (ZAMORA)","ELEV":"3281,00","LAT":"420618,05N","LONG":"0063143,37W","LAT_DD":42.105014,"LONG_DD":-6.528714,"HORARIO":"Sunrise to sunset","VFR_URL":"https://guiavfr.enaire.es/contenido_GuiaVFR/AD/LE_guiaVFR_LESI.html","IFR":"","OPERATOR":"Consejería de Fomento y Medio Ambiente de la Junta de Castilla y León","URL":""},{"NAME_TXT":"SIGÜENZA","IDENT_TXT":"LESZ","PHONE":"+34-656 310 135","EMAIL":"coordinacion_drones@coppelwings.com","CITY":"Guadalajara","ELEV":"3445,00","LAT":"410240,78N","LONG":"0023741,3W","LAT_DD":41.044661,"LONG_DD":-2.628139,"HORARIO":"Sunrise to sunset","VFR_URL":"https://guiavfr.enaire.es/contenido_GuiaVFR/AD/LE_guiaVFR_LESZ.html","IFR":"","OPERATOR":"Aeroclub Seguntino S.L.","URL":""},{"NAME_TXT":"VICENTE HUERTA","IDENT_TXT":"LEVY","PHONE":"+34-962 654 100","EMAIL":"operaciones@titanfirefighting.com","CITY":"Viver (Castellón)","ELEV":"745,25","LAT":"395718,3104N","LONG":"0003722,5557W","LAT_DD":39.955086,"LONG_DD":-0.622932,"HORARIO":"Sunrise to sunset","VFR_URL":"https://guiavfr.enaire.es/contenido_GuiaVFR/AD/LE_guiaVFR_LEVY.html","IFR":"","OPERATOR":"Titan Firefighting Company S.L.","URL":""},{"NAME_TXT":"LA RESINERA","IDENT_TXT":"LENS","PHONE":"+34-958 897 867;+34-958 897 872","EMAIL":"cop.dtgr.csma@juntadeandalucia.es","CITY":"GRANADA","ELEV":"1062,51","LAT":"365551N","LONG":"0035008W","LAT_DD":36.930833,"LONG_DD":-3.835556,"HORARIO":"","VFR_URL":"https://guiavfr.enaire.es/contenido_GuiaVFR/AD/LE_guiaVFR_LENS.html","IFR":"","OPERATOR":"Dirección General de Política Forestal y Biodiversidad. Consejería de Sostenibilidad, Medio Ambiente y Economía Azul de la Junta de Andalucía.","URL":""},{"NAME_TXT":"MASPALOMAS - EL BERRIEL","IDENT_TXT":"GCLB","PHONE":"+34-828 903 845","EMAIL":"GCLB.maspalomas@gmail.com","CITY":"EL BERRIEL (GRAN CANARIA)","ELEV":"25,00","LAT":"274656,5N","LONG":"0153026,74W","LAT_DD":27.782361,"LONG_DD":-15.507428,"HORARIO":"Sunrise to sunset","VFR_URL":"https://guiavfr.enaire.es/contenido_GuiaVFR/AD/LE_guiaVFR_GCLB.html","IFR":"","OPERATOR":"Canavia Líneas Aéreas SLU","URL":"https://www.gclb.info"},{"NAME_TXT":"IGUALADA-ÓDENA","IDENT_TXT":"LEIG","PHONE":"+34-620 911 096","EMAIL":"info@caio.aero","CITY":"IGUALADA-ÓDENA (BARCELONA)","ELEV":"1083,00","LAT":"413503N","LONG":"0013910E","LAT_DD":41.584167,"LONG_DD":1.652778,"HORARIO":"Sunrise to sunset","VFR_URL":"https://guiavfr.enaire.es/contenido_GuiaVFR/AD/LE_guiaVFR_LEIG.html","IFR":"","OPERATOR":"Consorci de Gestió Aeródrom Igualada-Ódena (CAIO)","URL":""},{"NAME_TXT":"SAN LUIS","IDENT_TXT":"LESL","PHONE":"+34-971 157 138;+34-971 361 672","EMAIL":"info@aeroclubmenorca.com","CITY":"SAN LUIS (MENORCA)","ELEV":"197,00","LAT":"395144N","LONG":"0041507E","LAT_DD":39.862222,"LONG_DD":4.251944,"HORARIO":"Sunrise to sunset","VFR_URL":"https://guiavfr.enaire.es/contenido_GuiaVFR/AD/LE_guiaVFR_LESL.html","IFR":"","OPERATOR":"Gestionado por Aeroclub de Menorca","URL":"https://www.aeroclubmenorca.com"},{"NAME_TXT":"LA CERDANYA","IDENT_TXT":"LECD","PHONE":"+34-677 298 861","EMAIL":"operacions@lecd.cat","CITY":"La Cerdanya (Girona)","ELEV":"3609,00","LAT":"422311N","LONG":"0015147E","LAT_DD":42.386389,"LONG_DD":1.863056,"HORARIO":"Sunrise to sunset","VFR_URL":"","IFR":"","OPERATOR":"Consell Comarcal de la Cerdanya","URL":""},{"NAME_TXT":"ALHAMA DE MURCIA","IDENT_TXT":"LELH","PHONE":"+34-629 690 911;+34-680 970 335","EMAIL":"aeroalhama@gmail.com;nacho@rotorsun.com","CITY":"ALHAMA DE MURCIA (MURCIA)","ELEV":"670,00","LAT":"374456,4N","LONG":"0011804,21W","LAT_DD":37.749,"LONG_DD":-1.301169,"HORARIO":"Sunrise to sunset","VFR_URL":"https://guiavfr.enaire.es/contenido_GuiaVFR/AD/LE_guiaVFR_LELH.html","IFR":"","OPERATOR":"Aeroalhama S.L.","URL":""},{"NAME_TXT":"ALMANSA","IDENT_TXT":"","PHONE":"","EMAIL":"","CITY":"ALMANSA (ALBACETE)","ELEV":"2316,00","LAT":"385341,58N","LONG":"0010649,2W","LAT_DD":38.894883,"LONG_DD":-1.113667,"HORARIO":"Sunrise to sunset","VFR_URL":"","IFR":"","OPERATOR":"AGUSTIN MEDINA CUENCA","URL":""},{"NAME_TXT":"AMPURIABRAVA","IDENT_TXT":"LEAP","PHONE":"+34-972 450 111","EMAIL":"info@skydiveempuriabrava.com","CITY":"AMPURIABRAVA (GIRONA)","ELEV":"7,00","LAT":"421536N","LONG":"0030635E","LAT_DD":42.26,"LONG_DD":3.109722,"HORARIO":"Sunrise to sunset","VFR_URL":"https://guiavfr.enaire.es/contenido_GuiaVFR/AD/LE_guiaVFR_LEAP.html","IFR":"","OPERATOR":"Fórmula propiedades SLU","URL":""},{"NAME_TXT":"LOS MARTINEZ DEL PUERTO","IDENT_TXT":"LEMP","PHONE":"+34-634 011 027","EMAIL":"ciervacodorniu@gmail.com","CITY":"LOS MARTINEZ DEL PUERTO (MURCIA)","ELEV":"627,00","LAT":"375006N","LONG":"0010551W","LAT_DD":37.835,"LONG_DD":-1.0975,"HORARIO":"","VFR_URL":"https://guiavfr.enaire.es/contenido_GuiaVFR/AD/LE_guiaVFR_LEMP.html","IFR":"","OPERATOR":"Aeroclub Cierva Codorníu de Murcia","URL":""},{"NAME_TXT":"CALAF-SALLAVINERA","IDENT_TXT":"LECF","PHONE":"","EMAIL":"aerodromcalaf@gmail.com","CITY":"CALAF-SALLAVINERA (BARCELONA)","ELEV":"2356,00","LAT":"414441N","LONG":"0013328E","LAT_DD":41.744722,"LONG_DD":1.557778,"HORARIO":"Sunrise to sunset","VFR_URL":"https://guiavfr.enaire.es/contenido_GuiaVFR/AD/LE_guiaVFR_LECF.html","IFR":"","OPERATOR":"Subados SL","URL":""},{"NAME_TXT":"MANRESA","IDENT_TXT":"LEMS","PHONE":"+34-930 130 285","EMAIL":"contacto@aerodrom-barcelona-bages.com;solicitudes@aerodrom-barcelona-bages.com","CITY":"MANRESA (BARCELONA)","ELEV":"906,00","LAT":"414552N","LONG":"0015144E","LAT_DD":41.764444,"LONG_DD":1.862222,"HORARIO":"Sunrise to sunset","VFR_URL":"https://guiavfr.enaire.es/contenido_GuiaVFR/AD/LE_guiaVFR_LEMS.html","IFR":"","OPERATOR":"Airpirineus, SL","URL":"https://aerodrom-barcelona-bages.com"},{"NAME_TXT":"REQUENA","IDENT_TXT":"LERE","PHONE":"+34-607 665 945","EMAIL":"admon@aerodromo-requena.com","CITY":"REQUENA (VALENCIA)","ELEV":"710,00","LAT":"392829N","LONG":"0010204W","LAT_DD":39.474722,"LONG_DD":-1.034444,"HORARIO":"Sunrise to sunset","VFR_URL":"https://guiavfr.enaire.es/contenido_GuiaVFR/AD/LE_guiaVFR_LERE.html","IFR":"","OPERATOR":"MERCANTIL CENTRO DE VUELOS LA FUNDIACION S.L.","URL":""},{"NAME_TXT":"CASTEJÓN DE MONEGROS","IDENT_TXT":"","PHONE":"","EMAIL":"","CITY":"CASTEJON DE LOS MONEGROS (HUESCA)","ELEV":"1493,00","LAT":"413630,9996N","LONG":"0001304,0008W","LAT_DD":41.608611,"LONG_DD":-0.217778,"HORARIO":"Sunrise to sunset","VFR_URL":"","IFR":"","OPERATOR":"PILAR DE WENETZ Y LLOPIS","URL":""},{"NAME_TXT":"BENABARRE","IDENT_TXT":"LENA","PHONE":"+34-629 045 427;+34-647 625 884;+34-974 543 000","EMAIL":"jmlega@hotmail.com;oriol.valle@gmail.com","CITY":"BENABARRE (HUESCA)","ELEV":"2450,00","LAT":"420122N","LONG":"0002856E","LAT_DD":42.022778,"LONG_DD":0.482222,"HORARIO":"La actividad de vuelo se realiza preferentemente los fines de semana y festivos no dominicales y, esporádicamente, también algunos días laborales.","VFR_URL":"https://guiavfr.enaire.es/contenido_GuiaVFR/AD/LE_guiaVFR_LENA.html","IFR":"","OPERATOR":"AYUNTAMIENTO DE BENABARRE","URL":""},{"NAME_TXT":"FUENTEMILANOS","IDENT_TXT":"LEFM","PHONE":"+34-669 286 554 ;+34-689 760 969","EMAIL":"fuentemilanos@fuentemilanos.com","CITY":"FUENTEMILANOS (SEGOVIA)","ELEV":"3284,00","LAT":"405319N","LONG":"0041415W","LAT_DD":40.888611,"LONG_DD":-4.2375,"HORARIO":"10 h local a Ocaso.","VFR_URL":"https://guiavfr.enaire.es/contenido_GuiaVFR/AD/LE_guiaVFR_LEFM.html","IFR":"","OPERATOR":"","URL":""},{"NAME_TXT":"SORIA-GARRAY","IDENT_TXT":"LEGY","PHONE":"+34-616 289 061;+34-633 155 090;+34-662 420 263","EMAIL":"","CITY":"GARRAY (SORIA)","ELEV":"3400,00","LAT":"414917N","LONG":"0022836W","LAT_DD":41.821389,"LONG_DD":-2.476667,"HORARIO":"Sunrise to sunset","VFR_URL":"https://guiavfr.enaire.es/contenido_GuiaVFR/AD/LE_guiaVFR_LEGY.html","IFR":"","OPERATOR":"Usado for Sale S.L.","URL":""},{"NAME_TXT":"LILLO","IDENT_TXT":"LELT","PHONE":"+34-925 17 05 33","EMAIL":"info@aeroclubdetoledo.com","CITY":"LILLO (TOLEDO)","ELEV":"2236,00","LAT":"394301N","LONG":"0031914W","LAT_DD":39.716944,"LONG_DD":-3.320556,"HORARIO":"","VFR_URL":"https://guiavfr.enaire.es/contenido_GuiaVFR/AD/LE_guiaVFR_LELT.html","IFR":"","OPERATOR":"Ayuntamiento de Lillo","URL":"https://www.aeroclubdetoledo.com"},{"NAME_TXT":"LA AXARQUÍA","IDENT_TXT":"LEAX","PHONE":"+34-695 169 497;+34-952 507 377","EMAIL":"admon@aeroclubmalaga.com","CITY":"MÁLAGA","ELEV":"121,00","LAT":"364805,33N","LONG":"0040809,2W","LAT_DD":36.801481,"LONG_DD":-4.135889,"HORARIO":"Oficina: MON-SAT: 0930-1530 LT. Combustible: MON-FRI: 0900-A 30 MIN BFR del ocaso; SAT & SUN: 0930-1245 & 1500 A 30 MIN BFR del ocaso.  Consultar antes de ir ya que por vacaciones los horarios se modifican.","VFR_URL":"https://guiavfr.enaire.es/contenido_GuiaVFR/AD/LE_guiaVFR_LEAX.html","IFR":"","OPERATOR":"Aeroclub de Málaga","URL":""},{"NAME_TXT":"LA MANCHA","IDENT_TXT":"LEMX","PHONE":"+34-609 128 537","EMAIL":"","CITY":"VILLA DE D. FADRIQUE (TOLEDO)","ELEV":"2195,00","LAT":"393344N","LONG":"0031458,84W","LAT_DD":39.562222,"LONG_DD":-3.249678,"HORARIO":"","VFR_URL":"https://guiavfr.enaire.es/contenido_GuiaVFR/AD/LE_guiaVFR_LEMX.html","IFR":"","OPERATOR":"Tomás Fuertes Velero","URL":""},{"NAME_TXT":"CASAS DE LOS PINOS","IDENT_TXT":"LEPI","PHONE":"+34-685 532 465","EMAIL":"","CITY":"CASAS DE LOS PINOS (CUENCA)","ELEV":"2369,00","LAT":"391757N","LONG":"0022242W","LAT_DD":39.299167,"LONG_DD":-2.378333,"HORARIO":"Sunrise to sunset","VFR_URL":"https://guiavfr.enaire.es/contenido_GuiaVFR/AD/LE_guiaVFR_LEPI.html","IFR":"","OPERATOR":"Aviomancha, S.A.","URL":""},{"NAME_TXT":"VILLACASTÍN","IDENT_TXT":"LEEV","PHONE":"+34-606 980 544;+34-628 228 458","EMAIL":"asociaciona3h@gmail.com","CITY":"VILLACASTIN (SEGOVIA)","ELEV":"3304,00","LAT":"404704N","LONG":"0042746W","LAT_DD":40.784444,"LONG_DD":-4.462778,"HORARIO":"Sunrise to sunset","VFR_URL":"https://guiavfr.enaire.es/contenido_GuiaVFR/AD/LE_guiaVFR_LEEV.html","IFR":"","OPERATOR":"Gestor // Manager: Asociación Apoyo Aeronáutica y Aviación Histórica A3H.","URL":""},{"NAME_TXT":"MORANTE","IDENT_TXT":"LETE","PHONE":"+34-924 455 476","EMAIL":"","CITY":"MORANTE (BADAJOZ)","ELEV":"699,00","LAT":"390213N","LONG":"0064126W","LAT_DD":39.036944,"LONG_DD":-6.690556,"HORARIO":"Sunrise to sunset","VFR_URL":"https://guiavfr.enaire.es/contenido_GuiaVFR/AD/LE_guiaVFR_LETE.html","IFR":"","OPERATOR":"José Moreno García","URL":""},{"NAME_TXT":"EL MANANTÍO","IDENT_TXT":"LEEM","PHONE":"+34-699 272 269","EMAIL":"aeroclubelmanantio@gmail.com","CITY":"BADAJOZ","ELEV":"876,00","LAT":"384640N","LONG":"0065928W","LAT_DD":38.777778,"LONG_DD":-6.991111,"HORARIO":"","VFR_URL":"https://guiavfr.enaire.es/contenido_GuiaVFR/AD/LE_guiaVFR_LEEM.html","IFR":"","OPERATOR":"Manantío 2018, S.L.","URL":"https://www.elmanantio.es"},{"NAME_TXT":"GUADALUPE","IDENT_TXT":"LEGU","PHONE":"+34-610 231 107;+34-620 573 745","EMAIL":"plaza@plattea.com","CITY":"GUADALUPE (CACERES)","ELEV":"1368,00","LAT":"392043,8N","LONG":"0051152,18W","LAT_DD":39.3455,"LONG_DD":-5.197828,"HORARIO":"Sunrise to sunset","VFR_URL":"https://guiavfr.enaire.es/contenido_GuiaVFR/AD/LE_guiaVFR_LEGU.html","IFR":"","OPERATOR":"José Plaza Fernández","URL":""},{"NAME_TXT":"CASARRUBIOS","IDENT_TXT":"LEMT","PHONE":"+34-606 921 284;+34-918 145 109","EMAIL":"aerodromo@casarrubios.net;oficina@casarrubios.net","CITY":"EL ALAMO (TOLEDO)","ELEV":"2050,00","LAT":"401405N","LONG":"0040134,64W","LAT_DD":40.234722,"LONG_DD":-4.026289,"HORARIO":"Sunrise to sunset","VFR_URL":"https://guiavfr.enaire.es/contenido_GuiaVFR/AD/LE_guiaVFR_LEMT.html","IFR":"","OPERATOR":"Aerohobby Aviación Deportiva, S.L.","URL":""},{"NAME_TXT":"LA PERDIZ-TORRE DE JUAN ABAD","IDENT_TXT":"LEIZ","PHONE":"+34-915 645 730","EMAIL":"gwenola@lanava.com","CITY":"LA PERDIZ-TORRE DE JUAN ABAD (CIUDAD REAL)","ELEV":"2753,00","LAT":"383047,4194N","LONG":"0032152,3638W","LAT_DD":38.513172,"LONG_DD":-3.364546,"HORARIO":"SR - 30 minutos - SS + 30 minutos.","VFR_URL":"https://guiavfr.enaire.es/contenido_GuiaVFR/AD/LE_guiaVFR_LEIZ.html","IFR":"","OPERATOR":"Navalumbria, S.A.","URL":"http://lanava.com/lanava_lapista.html"},{"NAME_TXT":"ALTAREJOS-GUADALCANAL","IDENT_TXT":"LEGC","PHONE":"+34-924 890 215","EMAIL":"","CITY":"ALTAREJOS-GUADALCANAL (SEVILLA)","ELEV":"1942,00","LAT":"381018,36N","LONG":"0054422,54W","LAT_DD":38.171767,"LONG_DD":-5.739594,"HORARIO":"","VFR_URL":"https://guiavfr.enaire.es/contenido_GuiaVFR/AD/LE_guiaVFR_LEGC.html","IFR":"","OPERATOR":"Jose Carlos March","URL":""},{"NAME_TXT":"LA CALDERERA","IDENT_TXT":"LELA","PHONE":"+34-607 507 499;+34-670 738 938;+34-926 360 258;+34-926 360 649","EMAIL":"","CITY":"VALDEPENAS (CIUDAD REAL)","ELEV":"2467,00","LAT":"384450,65N","LONG":"0033058,58W","LAT_DD":38.747403,"LONG_DD":-3.516272,"HORARIO":"","VFR_URL":"https://guiavfr.enaire.es/contenido_GuiaVFR/AD/LE_guiaVFR_LELA.html","IFR":"","OPERATOR":"Cacerías Azor, S.A.","URL":""},{"NAME_TXT":"SOTOS","IDENT_TXT":"LESS","PHONE":"+34-662 041 357","EMAIL":"cuencair@gmail.com;hobbycuenca@hotmail.com","CITY":"SOTOS (CUENCA)","ELEV":"3182,00","LAT":"401215N","LONG":"0020838W","LAT_DD":40.204167,"LONG_DD":-2.143889,"HORARIO":"Sunrise to sunset","VFR_URL":"https://guiavfr.enaire.es/contenido_GuiaVFR/AD/LE_guiaVFR_LESS.html","IFR":"","OPERATOR":"Aerohobby Cuenca S.L.","URL":""},{"NAME_TXT":"TOMÁS FERNÁNDEZ ESPADA","IDENT_TXT":"LETF","PHONE":"+34-617 560 351","EMAIL":"thuster@antiguaestacion.com","CITY":"VILLAMARTÍN (CÁDIZ)","ELEV":"328,00","LAT":"365219N","LONG":"0053855W","LAT_DD":36.871944,"LONG_DD":-5.648611,"HORARIO":"Sunrise to sunset","VFR_URL":"https://guiavfr.enaire.es/contenido_GuiaVFR/AD/LE_guiaVFR_LETF.html","IFR":"","OPERATOR":"THOMAS HUSTER Y ASOCIADOS. S.L.","URL":""},{"NAME_TXT":"EL CARRASCAL","IDENT_TXT":"LEVB","PHONE":"+34-983 302 682;+34-983 721 539","EMAIL":"","CITY":"VALLADOLID","ELEV":"2782,00","LAT":"414929N","LONG":"0045335W","LAT_DD":41.824722,"LONG_DD":-4.893056,"HORARIO":"","VFR_URL":"https://guiavfr.enaire.es/contenido_GuiaVFR/AD/LE_guiaVFR_LEVB.html","IFR":"","OPERATOR":"Agro Aro, S.A","URL":""},{"NAME_TXT":"LA NAVA-CORRAL DE AYLLÓN","IDENT_TXT":"LECA","PHONE":"+34-640 940 851","EMAIL":"info@aerodromodelanava.com","CITY":"LA NAVA-CORRAL DE AYLLON (SEGOVIA)","ELEV":"3363,00","LAT":"412439N","LONG":"0032654W","LAT_DD":41.410833,"LONG_DD":-3.448333,"HORARIO":"Sunrise to sunset","VFR_URL":"https://guiavfr.enaire.es/contenido_GuiaVFR/AD/LE_guiaVFR_LECA.html","IFR":"","OPERATOR":"ASOCIACIÓN DE VUELO A VELA 1000 KM","URL":""},{"NAME_TXT":"MATILLA DE LOS CAÑOS","IDENT_TXT":"LETC","PHONE":"+34-649 914 400;+34-983 090 207","EMAIL":"matillagestion@gmail.com","CITY":"MATILLA DE LOS CANOS (VALLADOLID)","ELEV":"2303,00","LAT":"413150N","LONG":"0045530W","LAT_DD":41.530556,"LONG_DD":-4.925,"HORARIO":"Sunrise to sunset","VFR_URL":"https://guiavfr.enaire.es/contenido_GuiaVFR/AD/LE_guiaVFR_LETC.html","IFR":"","OPERATOR":"ANSARES CASTELLANA","URL":"https://www.aerodromodematilla.com"},{"NAME_TXT":"EL CASTAÑO","IDENT_TXT":"LECT","PHONE":"+34-926 769 026","EMAIL":"aiplect@agropec.es","CITY":"EL CHIQUERO (CIUDAD REAL)","ELEV":"2185,00","LAT":"390050N","LONG":"0042316W","LAT_DD":39.013889,"LONG_DD":-4.387778,"HORARIO":"","VFR_URL":"https://guiavfr.enaire.es/contenido_GuiaVFR/AD/LE_guiaVFR_LECT.html","IFR":"","OPERATOR":"Agropecuaria El Castaño SLU","URL":""},{"NAME_TXT":"LA MORGAL","IDENT_TXT":"LEMR","PHONE":"+34-985 771 080","EMAIL":"idlamorgal@asturias.org","CITY":"Lugo de Llanera (Asturias)","ELEV":"541,00","LAT":"432550,03N","LONG":"0054958,6W","LAT_DD":43.430564,"LONG_DD":-5.832944,"HORARIO":"I: 9:00-20:00; V: 9:00-21:45. Días de Cierre: 25 de diciembre, 1 de enero y 6 de enero.","VFR_URL":"https://guiavfr.enaire.es/contenido_GuiaVFR/AD/LE_guiaVFR_LEMR.html","IFR":"","OPERATOR":"Principado de Asturias","URL":""},{"NAME_TXT":"ROBLEDILLO DE MOHERNANDO","IDENT_TXT":"LERM","PHONE":"+34-614 128 544","EMAIL":"aeroclubguadalajara@hotmail.com","CITY":"ROBLEDILLO DE MOHERNANDO (GUADALAJARA)","ELEV":"3097,00","LAT":"405155N","LONG":"0031452W","LAT_DD":40.865278,"LONG_DD":-3.247778,"HORARIO":"Sunrise to sunset","VFR_URL":"https://guiavfr.enaire.es/contenido_GuiaVFR/AD/LE_guiaVFR_LERM.html","IFR":"","OPERATOR":"Aeroclub de Guadalajara","URL":"https://www.aeroclubdeguadalajara.es"},{"NAME_TXT":"MAFÉ-GIBRALEÓN","IDENT_TXT":"LEMF","PHONE":"+34-607 322 259;+34-668 829 501 ;+34-672 714 276;+34-681 668 584","EMAIL":"aeromafe@yahoo.es","CITY":"MAFE-GIBRALEON (HUELVA)","ELEV":"135,00","LAT":"372144N","LONG":"0065519W","LAT_DD":37.362222,"LONG_DD":-6.921944,"HORARIO":"","VFR_URL":"https://guiavfr.enaire.es/contenido_GuiaVFR/AD/LE_guiaVFR_LEMF.html","IFR":"","OPERATOR":"Agrícola del Pintado, S.A.","URL":""},{"NAME_TXT":"OCAÑA","IDENT_TXT":"LEOC","PHONE":"+34-696 223 896;+34-925 158 540","EMAIL":"info-leoc@rapag.es","CITY":"OCAÑA (TOLEDO)","ELEV":"2405,00","LAT":"395615N","LONG":"0033012W","LAT_DD":39.9375,"LONG_DD":-3.503333,"HORARIO":"V (de APR a OCT): 09:30-19:30  LMT. I (de JAN A MAR y de NOV a DEC): 09:30-17:00 LMT. Cierre del centro: Del 22 de DEC al 8 de JAN.","VFR_URL":"https://guiavfr.enaire.es/contenido_GuiaVFR/AD/LE_guiaVFR_LEOC.html","IFR":"","OPERATOR":"425 Rapag infraestructura aérea Ocaña S.L.","URL":""},{"NAME_TXT":"SANGÜESA","IDENT_TXT":"","PHONE":"","EMAIL":"","CITY":"SANGUESA (NAVARRA)","ELEV":"1319,00","LAT":"423356N","LONG":"0011705W","LAT_DD":42.565556,"LONG_DD":-1.284722,"HORARIO":"Sunrise to sunset","VFR_URL":"","IFR":"","OPERATOR":"MATIAS GUASH JULIA","URL":""},{"NAME_TXT":"SANTO TOMÉ DEL PUERTO","IDENT_TXT":"LETP","PHONE":"+34-609 06 48 59","EMAIL":"loretovsm@gmail.com","CITY":"SANTO TOME DEL PUERTO (SEGOVIA)","ELEV":"3650,00","LAT":"411215N","LONG":"0033541W","LAT_DD":41.204167,"LONG_DD":-3.594722,"HORARIO":"Controlado: todos los sábados desde 12:00 hasta el ocaso. Resto del tiempo: no controlado.","VFR_URL":"https://guiavfr.enaire.es/contenido_GuiaVFR/AD/LE_guiaVFR_LETP.html","IFR":"","OPERATOR":"SENASA/Miguel Becerril Pérez","URL":""},{"NAME_TXT":"TOROZOS","IDENT_TXT":"LETZ","PHONE":"+34-983 560 230","EMAIL":"","CITY":"TOROZOS (VALLADOLID)","ELEV":"2772,00","LAT":"414702N","LONG":"0045154W","LAT_DD":41.783889,"LONG_DD":-4.865,"HORARIO":"Sunrise to sunset","VFR_URL":"https://guiavfr.enaire.es/contenido_GuiaVFR/AD/LE_guiaVFR_LETZ.html","IFR":"","OPERATOR":"Salvador Martín de la Concha","URL":""},{"NAME_TXT":"VILLAFRAMIL","IDENT_TXT":"LEVF","PHONE":"","EMAIL":"info@clubaereoribadeo.com","CITY":"RIBADEO (LUGO)","ELEV":"82,00","LAT":"433309N","LONG":"0070516W","LAT_DD":43.5525,"LONG_DD":-7.087778,"HORARIO":"Sunrise to sunset","VFR_URL":"https://guiavfr.enaire.es/contenido_GuiaVFR/AD/LE_guiaVFR_LEVF.html","IFR":"","OPERATOR":"CLUB AEREO DE RIBADEO","URL":"http://www.clubaereoribadeo.com"},{"NAME_TXT":"ONTUR","IDENT_TXT":"LEOT","PHONE":"+34-616 211 818","EMAIL":"","CITY":"Ontur (Albacete)","ELEV":"2165,00","LAT":"383701N","LONG":"0013130W","LAT_DD":38.616944,"LONG_DD":-1.525,"HORARIO":"","VFR_URL":"https://guiavfr.enaire.es/contenido_GuiaVFR/AD/LE_guiaVFR_LEOT.html","IFR":"","OPERATOR":"Ayuntamiento de Ontur","URL":"https://aerodromodeontur.weebly.com/"},{"NAME_TXT":"MADRIGALEJO DEL MONTE","IDENT_TXT":"","PHONE":"","EMAIL":"","CITY":"MADRIGALEJO DEL MONTE (BURGOS)","ELEV":"3022,00","LAT":"420756N","LONG":"0034350W","LAT_DD":42.132222,"LONG_DD":-3.730556,"HORARIO":"","VFR_URL":"","IFR":"","OPERATOR":"JESUS CORRAL MILLARES","URL":""},{"NAME_TXT":"SEBASTIÁN ALMAGRO","IDENT_TXT":"LEPR","PHONE":"+34-957 710 460","EMAIL":"operaciones@pegasusaviacion.com","CITY":"PALMA DEL RIO (CORDOBA)","ELEV":"380,00","LAT":"374301N","LONG":"0051245W","LAT_DD":37.716944,"LONG_DD":-5.2125,"HORARIO":"Sunrise to sunset","VFR_URL":"https://guiavfr.enaire.es/contenido_GuiaVFR/AD/LE_guiaVFR_LEPR.html","IFR":"","OPERATOR":"Sebastián Almagro Castellanos","URL":""},{"NAME_TXT":"LA JULIANA","IDENT_TXT":"LEJU","PHONE":"+34-607 500 442;+34-954 184 925;+34-955 990 447","EMAIL":"elyte@aerodromolajuliana.es","CITY":"Bolludos de la Mitación","ELEV":"151,00","LAT":"371743N","LONG":"0060948W","LAT_DD":37.295278,"LONG_DD":-6.163333,"HORARIO":"Sunrise to sunset","VFR_URL":"https://guiavfr.enaire.es/contenido_GuiaVFR/AD/LE_guiaVFR_LEJU.html","IFR":"","OPERATOR":"Luis Iglesias Moñino","URL":""},{"NAME_TXT":"SANTA CILIA DE JACA","IDENT_TXT":"LECI","PHONE":"+34-639 052 376;+34-974 377 610","EMAIL":"info@fly-pyr.es","CITY":"JACA (HUESCA)","ELEV":"2244,00","LAT":"423411N","LONG":"0004340W","LAT_DD":42.569722,"LONG_DD":-0.727778,"HORARIO":"01MAR-28SEP: HJ; 01OCT-28FEB: HJ. (MON to FRI avisar TEL: +34-974 377 610; info@fly-pyr.es).","VFR_URL":"https://guiavfr.enaire.es/contenido_GuiaVFR/AD/LE_guiaVFR_LECI.html","IFR":"","OPERATOR":"DIRECION GENERAL DE TURISMO DE LA DIPUTACION DE ARAGON","URL":"https://www.fly-pyr.es"},{"NAME_TXT":"EL TIÉTAR","IDENT_TXT":"LETI","PHONE":"+34-609 055 560","EMAIL":"gonmuji5@gmail.com","CITY":"La Iglesuela (Toledo)","ELEV":"1401,00","LAT":"401451N","LONG":"0044723W","LAT_DD":40.2475,"LONG_DD":-4.789722,"HORARIO":"Sunrise to sunset","VFR_URL":"https://guiavfr.enaire.es/contenido_GuiaVFR/AD/LE_guiaVFR_LETI.html","IFR":"","OPERATOR":"Blue Sky Aviation S.L.","URL":""},{"NAME_TXT":"SAN ENRIQUE","IDENT_TXT":"LESE","PHONE":"+34-914 317 550","EMAIL":"jguerra@gubel.es","CITY":"ALMODOVAR DEL CAMPO (CIUDAD REAL)","ELEV":"688,00","LAT":"384351N","LONG":"0041847W","LAT_DD":38.730833,"LONG_DD":-4.313056,"HORARIO":"Sunrise to sunset","VFR_URL":"https://guiavfr.enaire.es/contenido_GuiaVFR/AD/LE_guiaVFR_LESE.html","IFR":"","OPERATOR":"Gubel, SL","URL":""},{"NAME_TXT":"TREBUJENA","IDENT_TXT":"LETJ","PHONE":"+34-672 628 986;+34-956 317 811","EMAIL":"atc.trebujena@ftejerez.com","CITY":"Trebujena","ELEV":"8,00","LAT":"365131N","LONG":"0060826,18W","LAT_DD":36.858611,"LONG_DD":-6.140606,"HORARIO":"V: MON-SUN: 0830-1930 LT. I: MON-SUN 0730-1830 LT.","VFR_URL":"https://guiavfr.enaire.es/contenido_GuiaVFR/AD/LE_guiaVFR_LETJ.html","IFR":"","OPERATOR":"Flight Training Europe, S.L. (FTEJerez)","URL":""},{"NAME_TXT":"PETRA - PEP MERCADER","IDENT_TXT":"LEPT","PHONE":"+34-601 860 771","EMAIL":"campdevolescruce@yahoo.com","CITY":"Palma","ELEV":"230,00","LAT":"393436N","LONG":"0030728E","LAT_DD":39.576667,"LONG_DD":3.124444,"HORARIO":"","VFR_URL":"https://guiavfr.enaire.es/contenido_GuiaVFR/AD/LE_guiaVFR_LEPT.html","IFR":"","OPERATOR":"Josep Sansó Roig","URL":""},{"NAME_TXT":"POZORRUBIO DE SANTIAGO","IDENT_TXT":"LEPC","PHONE":"+34-646 177 889;+34-916 291 472","EMAIL":"serranozamora@hotmail.com","CITY":"","ELEV":"2579,00","LAT":"394940N","LONG":"0025710W","LAT_DD":39.827778,"LONG_DD":-2.952778,"HORARIO":"","VFR_URL":"https://guiavfr.enaire.es/contenido_GuiaVFR/AD/LE_guiaVFR_LEPC.html","IFR":"","OPERATOR":"JOSÉ LUIS SERRANO ZAMORA","URL":""},{"NAME_TXT":"SAN TORCUATO","IDENT_TXT":"LESN","PHONE":"+34-607 279 680","EMAIL":"andres@aerorioja.com","CITY":"","ELEV":"2057,00","LAT":"422827,98N","LONG":"0025221,43W","LAT_DD":42.474439,"LONG_DD":-2.872619,"HORARIO":"","VFR_URL":"https://guiavfr.enaire.es/contenido_GuiaVFR/AD/LE_guiaVFR_LESN.html","IFR":"","OPERATOR":"AERORIOJA S.L","URL":"https://www.aerorioja.com"},{"NAME_TXT":"LORCA, AGUSTÍN NAVARRO","IDENT_TXT":"LEOL","PHONE":"+34-649 400 399","EMAIL":"pilotonavarro@hotmail.com","CITY":"","ELEV":"2736,00","LAT":"375538N","LONG":"0014634W","LAT_DD":37.927222,"LONG_DD":-1.776111,"HORARIO":"","VFR_URL":"https://guiavfr.enaire.es/contenido_GuiaVFR/AD/LE_guiaVFR_LEOL.html","IFR":"","OPERATOR":"Pedro Agustín Navarro Oliver","URL":""},{"NAME_TXT":"LOS GARRANCHOS - SAN JAVIER","IDENT_TXT":"LELG","PHONE":"+34-609 610 741;+34-644 357 766","EMAIL":"info@ammflyschool.com","CITY":"","ELEV":"249,00","LAT":"375049N","LONG":"0005246W","LAT_DD":37.846944,"LONG_DD":-0.879444,"HORARIO":"","VFR_URL":"https://guiavfr.enaire.es/contenido_GuiaVFR/AD/LE_guiaVFR_LELG.html","IFR":"","OPERATOR":"Aeroclub Mar Menor","URL":""},{"NAME_TXT":"TOTANA","IDENT_TXT":"LETX","PHONE":"+34-636 994 647;+34-637 332 244;+34-968 425 422","EMAIL":"isidro@aerototana.org","CITY":"Totana (Murcia)","ELEV":"530,00","LAT":"374511,71N","LONG":"0012651,45W","LAT_DD":37.753253,"LONG_DD":-1.447625,"HORARIO":"","VFR_URL":"https://guiavfr.enaire.es/contenido_GuiaVFR/AD/LE_guiaVFR_LETX.html","IFR":"","OPERATOR":"Isidro Benítez Gásquez","URL":"https://aerototana.org"},{"NAME_TXT":"ALMOROX - LAS TABLAS DEL ALBERCHE","IDENT_TXT":"LETH","PHONE":"+34-629 872 565 ;+34-653 599 335","EMAIL":"silviasilvan@hotmail.com","CITY":"","ELEV":"1650,00","LAT":"401242N","LONG":"0042311W","LAT_DD":40.211667,"LONG_DD":-4.386389,"HORARIO":"","VFR_URL":"https://guiavfr.enaire.es/contenido_GuiaVFR/AD/LE_guiaVFR_LETH.html","IFR":"","OPERATOR":"Silvia Silván Escudero","URL":""},{"NAME_TXT":"ALGODOR","IDENT_TXT":"LETG","PHONE":"+34-639 164 930;+34-687 520 293;+34-925 230 179","EMAIL":"aacanopilot@gmail.com","CITY":"","ELEV":"1739,00","LAT":"395354,3N","LONG":"0035228,77W","LAT_DD":39.898417,"LONG_DD":-3.874658,"HORARIO":"","VFR_URL":"https://guiavfr.enaire.es/contenido_GuiaVFR/AD/LE_guiaVFR_LETG.html","IFR":"","OPERATOR":"Aero Toledo S.L.","URL":""},{"NAME_TXT":"MÉRIDA - ROYANEJOS","IDENT_TXT":"LEMY","PHONE":"+34-625 552 055;+34-659 611 630","EMAIL":"luislechon@telefonica.net","CITY":"","ELEV":"869,00","LAT":"385847,7N","LONG":"0062042,6W","LAT_DD":38.979917,"LONG_DD":-6.345167,"HORARIO":"","VFR_URL":"https://guiavfr.enaire.es/contenido_GuiaVFR/AD/LE_guiaVFR_LEMY.html","IFR":"","OPERATOR":"Aeroclub de Mérida","URL":""},{"NAME_TXT":"CASTELLÓN","IDENT_TXT":"LECN","PHONE":"+34-964 282 314;+34-964 283 521","EMAIL":"info@aeroclubcastellon.com","CITY":"","ELEV":"17,00","LAT":"400001N","LONG":"0000136E","LAT_DD":40.000278,"LONG_DD":0.026667,"HORARIO":"Sunrise to sunset","VFR_URL":"https://guiavfr.enaire.es/contenido_GuiaVFR/AD/LE_guiaVFR_LECN.html","IFR":"","OPERATOR":"AYUNTAMIENTO DE CASTELLÓN","URL":"https://aeroclubcastellon.com/"},{"NAME_TXT":"BEARIZ (OURENSE)","IDENT_TXT":"LEBI","PHONE":"+34-881 996 391","EMAIL":"defensadomonte.mediorural@xunta.gal","CITY":"","ELEV":"2517,00","LAT":"422726,78N","LONG":"0082017,41W","LAT_DD":42.457439,"LONG_DD":-8.338169,"HORARIO":"Sunrise to sunset","VFR_URL":"https://guiavfr.enaire.es/contenido_GuiaVFR/AD/LE_guiaVFR_LEBI.html","IFR":"","OPERATOR":"Dirección General de Defensa del Monte. Xunta de Galicia","URL":""},{"NAME_TXT":"ABLITAS","IDENT_TXT":"LETU","PHONE":"","EMAIL":"","CITY":"","ELEV":"322,00","LAT":"420028N","LONG":"0013722W","LAT_DD":42.007778,"LONG_DD":-1.622778,"HORARIO":"","VFR_URL":"https://guiavfr.enaire.es/contenido_GuiaVFR/AD/LE_guiaVFR_LETU.html","IFR":"","OPERATOR":"Ministerio de Defensa","URL":""},{"NAME_TXT":"CERRO LINDO","IDENT_TXT":"LEGP","PHONE":"","EMAIL":"","CITY":"CÁCERES","ELEV":"1246,00","LAT":"393538N","LONG":"0061222W","LAT_DD":39.593889,"LONG_DD":-6.206111,"HORARIO":"Sunrise to sunset","VFR_URL":"https://guiavfr.enaire.es/contenido_GuiaVFR/AD/LE_guiaVFR_LEGP.html","IFR":"","OPERATOR":"Cundegan S.L.","URL":""},{"NAME_TXT":"BINÉFAR","IDENT_TXT":"LEBF","PHONE":"+34-608 199 030;+34-630 970 565;+34-660 599 586","EMAIL":"operaciones@aeroclubbinefar.es","CITY":"","ELEV":"1400,00","LAT":"415115,03N","LONG":"0001516,94E","LAT_DD":41.854175,"LONG_DD":0.254706,"HORARIO":"Sunrise to sunset","VFR_URL":"https://guiavfr.enaire.es/contenido_GuiaVFR/AD/LE_guiaVFR_LEBF.html","IFR":"","OPERATOR":"Aeroclub de Binéfar","URL":""},{"NAME_TXT":"AIR MARUGÁN","IDENT_TXT":"LEIR","PHONE":"+34-626 401 169;+34-639 427 194;+34-652 497 670;+34-921 068 126","EMAIL":"info@airmarugan.com","CITY":"","ELEV":"3080,00","LAT":"405438,16N","LONG":"0042210,3W","LAT_DD":40.9106,"LONG_DD":-4.369528,"HORARIO":"Sunrise to sunset","VFR_URL":"https://guiavfr.enaire.es/contenido_GuiaVFR/AD/LE_guiaVFR_LEIR.html","IFR":"","OPERATOR":"José Antonio Garvía Benavente","URL":"http://www.airmarugan.com"},{"NAME_TXT":"LOS OTEROS","IDENT_TXT":"LEOS","PHONE":"+34-662 432 968","EMAIL":"aerodromolosoteros@gmail.com","CITY":"","ELEV":"2627,00","LAT":"421959N","LONG":"0052656,7W","LAT_DD":42.333056,"LONG_DD":-5.449083,"HORARIO":"","VFR_URL":"https://guiavfr.enaire.es/contenido_GuiaVFR/AD/LE_guiaVFR_LEOS.html","IFR":"","OPERATOR":"Aeronáutica Deportiva del Noroeste S.L.","URL":""},{"NAME_TXT":"EL MOLINILLO","IDENT_TXT":"LELI","PHONE":"+34-636 454 300","EMAIL":"info@aeroclubalavi.es","CITY":"ALMENDRALEJO (BADAJOZ)","ELEV":"1050,00","LAT":"384424N","LONG":"0062332W","LAT_DD":38.74,"LONG_DD":-6.392222,"HORARIO":"Sábados, domingos y festivos de carácter regional y nacional desde las 8:00 horas locales hasta el ocaso. Para operaciones fuera de dicho horario se requerirá coordinación expresa con LEBZ TWR, dicha coordinación nunca será autorizada de 8:00-15:00 horas locales de los días laborables.","VFR_URL":"https://guiavfr.enaire.es/contenido_GuiaVFR/AD/LE_guiaVFR_LELI.html","IFR":"","OPERATOR":"Aeroclub ALA VI","URL":"https://aeroclubalavi.es"},{"NAME_TXT":"ASTORGA","IDENT_TXT":"LEAT","PHONE":"+34-629 014 308;+34-629 035 000;+34-679 154 384","EMAIL":"","CITY":"ASTORGA (LEÓN)","ELEV":"3120,00","LAT":"423015N","LONG":"0060137,45W","LAT_DD":42.504167,"LONG_DD":-6.027069,"HORARIO":"Sunrise to sunset","VFR_URL":"https://guiavfr.enaire.es/contenido_GuiaVFR/AD/LE_guiaVFR_LEAT.html","IFR":"","OPERATOR":"Club deportivo de Astorga","URL":""},{"NAME_TXT":"VIRGEN DE LA ESTRELLA","IDENT_TXT":"LEVE","PHONE":"+34-610 460 594","EMAIL":"alejandrozago@hotmail.com","CITY":"PUEBLA DE SÁNCHO PÉREZ (BADAJOZ)","ELEV":"1850,00","LAT":"382514N","LONG":"0062125W","LAT_DD":38.420556,"LONG_DD":-6.356944,"HORARIO":"Sunrise to sunset","VFR_URL":"https://guiavfr.enaire.es/contenido_GuiaVFR/AD/LE_guiaVFR_LEVE.html","IFR":"","OPERATOR":"Francisco Alejandro Zapata Gordillo","URL":""},{"NAME_TXT":"AMR-UTRERA","IDENT_TXT":"LEUT","PHONE":"+34-660 731 687;+34-955 868 003","EMAIL":"operaciones@martinezridao.com","CITY":"Utrera. Sevilla","ELEV":"131,00","LAT":"370909,05N","LONG":"0054757,61W","LAT_DD":37.152514,"LONG_DD":-5.799336,"HORARIO":"","VFR_URL":"https://guiavfr.enaire.es/contenido_GuiaVFR/AD/LE_guiaVFR_LEUT.html","IFR":"","OPERATOR":"Operaciones MRA (Gestor: Miguel Angel Martinez Bonilla)","URL":""},{"NAME_TXT":"JUAN ESPADAFOR","IDENT_TXT":"LEJE","PHONE":"+34-681 645 163","EMAIL":"info@aerodromojuanespadafor.com","CITY":"Ácula. Granada","ELEV":"2542,00","LAT":"370522,21N","LONG":"0034717,96W","LAT_DD":37.089503,"LONG_DD":-3.788322,"HORARIO":"09:00-14:00 y 15:00-Ocaso de Martes a Domingos.","VFR_URL":"https://guiavfr.enaire.es/contenido_GuiaVFR/AD/LE_guiaVFR_LEJE.html","IFR":"","OPERATOR":"Air Alborán S.L.","URL":""},{"NAME_TXT":"MAZARICOS","IDENT_TXT":"LEMZ","PHONE":"+34-610 550 524;+34-676 727 261","EMAIL":"juan.blanco@naturmaz.com","CITY":"Mazaricos a 9.5 Km al S","ELEV":"290,00","LAT":"425857,85N","LONG":"0090018,58W","LAT_DD":42.982736,"LONG_DD":-9.005161,"HORARIO":"0800-2200","VFR_URL":"https://guiavfr.enaire.es/contenido_GuiaVFR/AD/LE_guiaVFR_LEMZ.html","IFR":"","OPERATOR":"Aero Servicios T&J, S.L.","URL":""},{"NAME_TXT":"CALZADA DE VALDUNCIEL","IDENT_TXT":"LEUN","PHONE":"+34-606 355 113","EMAIL":"jorgerugero@gmail.com","CITY":"","ELEV":"2667,00","LAT":"410429,8N","LONG":"0054340,5W","LAT_DD":41.074944,"LONG_DD":-5.727917,"HORARIO":"","VFR_URL":"https://guiavfr.enaire.es/contenido_GuiaVFR/AD/LE_guiaVFR_LEUN.html","IFR":"","OPERATOR":"Jorge Rugero Gomar","URL":""},{"NAME_TXT":"CAMARENILLA","IDENT_TXT":"LERN","PHONE":"+34-670 921 481","EMAIL":"miguel@volarenavioneta.es","CITY":"CAMARENILLA. TOLEDO","ELEV":"1739,00","LAT":"400125N","LONG":"0040410W","LAT_DD":40.023611,"LONG_DD":-4.069444,"HORARIO":"Sunrise to sunset","VFR_URL":"https://guiavfr.enaire.es/contenido_GuiaVFR/AD/LE_guiaVFR_LERN.html","IFR":"","OPERATOR":"Miguel Cuchet Serrano","URL":""},{"NAME_TXT":"MONFORTE DE LEMOS","IDENT_TXT":"LENF","PHONE":"+34-609 536 646;+34-666 812 109","EMAIL":"aerolemos@gmail.com;jaguitian27400@gmail.com","CITY":"MONFORTE DE LEMOS. LEMOS. LUGO","ELEV":"1076,00","LAT":"423250,14N","LONG":"0073104,91W","LAT_DD":42.547261,"LONG_DD":-7.518031,"HORARIO":"","VFR_URL":"https://guiavfr.enaire.es/contenido_GuiaVFR/AD/LE_guiaVFR_LENF.html","IFR":"","OPERATOR":"CLUB AEROLEMOS","URL":""},{"NAME_TXT":"EL MORAL","IDENT_TXT":"LEOA","PHONE":"+34-605 265 130","EMAIL":"info@institutoaeronautico.es","CITY":"Badajoz","ELEV":"1496,00","LAT":"382909,5N","LONG":"0061549W","LAT_DD":38.485972,"LONG_DD":-6.263611,"HORARIO":"","VFR_URL":"https://guiavfr.enaire.es/contenido_GuiaVFR/AD/LE_guiaVFR_LEOA.html","IFR":"","OPERATOR":"Instituto Aeronáutico S.L.","URL":""},{"NAME_TXT":"LA CAMINERA","IDENT_TXT":"LENE","PHONE":"+34-926 344 733","EMAIL":"carlos.camacho@salleshotels.com;opsmanager@fincalacaminera.com","CITY":"Ciudad Real","ELEV":"2513,00","LAT":"384010,99N","LONG":"0031812,4W","LAT_DD":38.669719,"LONG_DD":-3.303444,"HORARIO":"","VFR_URL":"https://guiavfr.enaire.es/contenido_GuiaVFR/AD/LE_guiaVFR_LENE.html","IFR":"","OPERATOR":"SAGEMAR HOTELS, S.A.","URL":""},{"NAME_TXT":"LUMBIER","IDENT_TXT":"LEUM","PHONE":"+34-649 004 069","EMAIL":"psanturde@pyrineum.com","CITY":"Navarra","ELEV":"1542,00","LAT":"423957N","LONG":"0011812W","LAT_DD":42.665833,"LONG_DD":-1.303333,"HORARIO":"","VFR_URL":"https://guiavfr.enaire.es/contenido_GuiaVFR/AD/LE_guiaVFR_LEUM.html","IFR":"","OPERATOR":"Serflight Servicios S.L.","URL":""},{"NAME_TXT":"CILLAMAYOR","IDENT_TXT":"LEUC","PHONE":"+34-610 243 795","EMAIL":"info@piscinasraos.com","CITY":"Cillamayor- Barruelo de Santullán (Palencia)","ELEV":"980,00","LAT":"425105N","LONG":"0041651W","LAT_DD":42.851389,"LONG_DD":-4.280833,"HORARIO":"","VFR_URL":"https://guiavfr.enaire.es/contenido_GuiaVFR/AD/LE_guiaVFR_LEUC.html","IFR":"","OPERATOR":"Club de Vuelo Cillamayor","URL":""},{"NAME_TXT":"LA CENTENERA","IDENT_TXT":"LENN","PHONE":"+34-953 24 10 00","EMAIL":"amerchan@oapn.es","CITY":"Jaén","ELEV":"2169,00","LAT":"380653,61N","LONG":"0040654,39W","LAT_DD":38.114892,"LONG_DD":-4.115108,"HORARIO":"","VFR_URL":"https://guiavfr.enaire.es/contenido_GuiaVFR/AD/LE_guiaVFR_LENN.html","IFR":"","OPERATOR":"Adrián Merchán Romero","URL":""},{"NAME_TXT":"BINISSALEM","IDENT_TXT":"LEIS","PHONE":"+34-619 720 206;+34-649 679 498","EMAIL":"informacion@aviacionenlasaulas.es","CITY":"Binissalem","ELEV":"106,00","LAT":"394056N","LONG":"0025252E","LAT_DD":39.682222,"LONG_DD":2.881111,"HORARIO":"Sunrise to sunset","VFR_URL":"https://guiavfr.enaire.es/contenido_GuiaVFR/AD/LE_guiaVFR_LEIS.html","IFR":"","OPERATOR":"Patín de Cola Aviación, S.L.","URL":""},{"NAME_TXT":"HIENDELAENCINA-LAS MINAS","IDENT_TXT":"LEEN","PHONE":"+34-925 248 622","EMAIL":"uas.incendios@jccm.es","CITY":"Villares de Jadraque/Hiendelaencina","ELEV":"3701,00","LAT":"410620N","LONG":"0025921W","LAT_DD":41.105556,"LONG_DD":-2.989167,"HORARIO":"","VFR_URL":"https://guiavfr.enaire.es/contenido_GuiaVFR/AD/LE_guiaVFR_LEEN.html","IFR":"","OPERATOR":"Consejería de Desarrollo Sostenible de la Junta de Comunidades de Castilla-la Mancha","URL":""},{"NAME_TXT":"LA CUESTA","IDENT_TXT":"LEDC","PHONE":"+34-646 76 80 75","EMAIL":"runway@fincalacuesta.com","CITY":"Montiel","ELEV":"834,00","LAT":"383151,33N","LONG":"0024957,04W","LAT_DD":38.530925,"LONG_DD":-2.832511,"HORARIO":"Sunrise to sunset","VFR_URL":"https://guiavfr.enaire.es/contenido_GuiaVFR/AD/LE_guiaVFR_LEDC.html","IFR":"","OPERATOR":"Agroperdiz, S.L.","URL":""},{"NAME_TXT":"MANUEL SÁNCHEZ DE VALDEPEÑAS","IDENT_TXT":"LEVP","PHONE":"+34-645 267 404","EMAIL":"javier.martinpalomino@skydweller.aero","CITY":"Valdepeñas","ELEV":"709,50","LAT":"384731,99N","LONG":"0032218,53W","LAT_DD":38.792219,"LONG_DD":-3.371814,"HORARIO":"","VFR_URL":"https://guiavfr.enaire.es/contenido_GuiaVFR/AD/LE_guiaVFR_LEVP.html","IFR":"","OPERATOR":"Skydweller S. L","URL":""},{"NAME_TXT":"VILLOLDO","IDENT_TXT":"LEAV","PHONE":"+34-608 686 045","EMAIL":"campovilloldoulm@gmail.com;herasalonso@gmail.com","CITY":"Villoldo (Palencia)","ELEV":"820,00","LAT":"421555,5N","LONG":"0043850W","LAT_DD":42.265417,"LONG_DD":-4.647222,"HORARIO":"","VFR_URL":"https://guiavfr.enaire.es/contenido_GuiaVFR/AD/LE_guiaVFR_LEAV.html","IFR":"","OPERATOR":"Jesus De Las heras Alonso","URL":""},{"NAME_TXT":"CAMPILLOS-PARAVIENTOS","IDENT_TXT":"LEDP","PHONE":"+34-925 248 622","EMAIL":"uas.incendios@jccm.es","CITY":"Campillos-Paravientos (Cuenca)","ELEV":"1221,00","LAT":"395628,58N","LONG":"0013209,68W","LAT_DD":39.941272,"LONG_DD":-1.536022,"HORARIO":"","VFR_URL":"","IFR":"","OPERATOR":"Consejería de Desarrollo Sostenible de la Junta de Comunidades de Castilla-la Mancha","URL":""},{"NAME_TXT":"CASIMIRO PATIÑO","IDENT_TXT":"LEPN","PHONE":"+34-670 607 501;+34-924 277 760","EMAIL":"f.sousa@badacolor.com","CITY":"Valverde de Leganés (Badajoz)","ELEV":"262,00","LAT":"384221,16N","LONG":"0070002W","LAT_DD":38.705878,"LONG_DD":-7.000556,"HORARIO":"","VFR_URL":"https://guiavfr.enaire.es/contenido_GuiaVFR/AD/LE_guiaVFR_LEPN.html","IFR":"","OPERATOR":"Club de Vuelo Ciudad de Badajoz","URL":""},{"NAME_TXT":"LA VID DE BUREBA","IDENT_TXT":"LEDB","PHONE":"","EMAIL":"","CITY":"La Vid de Bureba (Burgos)","ELEV":"700,00","LAT":"423756,93N","LONG":"0031842,67W","LAT_DD":42.632481,"LONG_DD":-3.311853,"HORARIO":"","VFR_URL":"https://guiavfr.enaire.es/contenido_GuiaVFR/AD/LE_guiaVFR_LEDB.html","IFR":"","OPERATOR":"Juan Jorge Noriega Gómez","URL":""},{"NAME_TXT":"CALDAS DE REIS","IDENT_TXT":"LEDD","PHONE":"","EMAIL":"","CITY":"Caldas de Reis (Pontevedra)","ELEV":"14,00","LAT":"423440,93N","LONG":"0084150,03W","LAT_DD":42.578036,"LONG_DD":-8.697231,"HORARIO":"","VFR_URL":"https://guiavfr.enaire.es/contenido_GuiaVFR/AD/LE_guiaVFR_LEDD.html","IFR":"","OPERATOR":"Aeródromo de Caldas, S.L.","URL":""},{"NAME_TXT":"LA GINETA","IDENT_TXT":"LEGI","PHONE":"","EMAIL":"jmbarajasm@gmail.com","CITY":"La Gineta (Albacete)","ELEV":"692,00","LAT":"390621N","LONG":"0020058W","LAT_DD":39.105833,"LONG_DD":-2.016111,"HORARIO":"","VFR_URL":"https://guiavfr.enaire.es/contenido_GuiaVFR/AD/LE_guiaVFR_LEGI.html","IFR":"","OPERATOR":"José Manuel Barajas Martínez","URL":""},{"NAME_TXT":"HERRERA DE PISUERGA","IDENT_TXT":"LERP","PHONE":"+34-615 418 294;+34-649 428 626","EMAIL":"","CITY":"Herrera de Pisuerga (Palencia)","ELEV":"902,00","LAT":"423537N","LONG":"0041718W","LAT_DD":42.593611,"LONG_DD":-4.288333,"HORARIO":"","VFR_URL":"https://guiavfr.enaire.es/contenido_GuiaVFR/AD/LE_guiaVFR_LERP.html","IFR":"","OPERATOR":"Asociación de Deportes Aéreos y Ultraligeros Herrerense","URL":""},{"NAME_TXT":"CHOZAS DE ABAJO","IDENT_TXT":"LEZS","PHONE":"+34-672 408 213","EMAIL":"clubacrobatico@gmail.com","CITY":"Chozas de Abajo (León)","ELEV":"875,00","LAT":"422947,2N","LONG":"0054058,24W","LAT_DD":42.496444,"LONG_DD":-5.682844,"HORARIO":"10:00-21:00 LT","VFR_URL":"https://guiavfr.enaire.es/contenido_GuiaVFR/AD/LE_guiaVFR_LEZS.html","IFR":"","OPERATOR":"Aeroservicios León S.L.","URL":""},{"NAME_TXT":"CORTIJO PUERTO","IDENT_TXT":"LEIJ","PHONE":"","EMAIL":"","CITY":"Mérida (Badajoz)","ELEV":"284,00","LAT":"385616,7N","LONG":"0061558,9W","LAT_DD":38.937972,"LONG_DD":-6.266361,"HORARIO":"","VFR_URL":"https://guiavfr.enaire.es/contenido_GuiaVFR/AD/LE_guiaVFR_LEIJ.html","IFR":"","OPERATOR":"Florencio José Crispín Ledo","URL":""},{"NAME_TXT":"TINAJEROS","IDENT_TXT":"LETY","PHONE":"+34-627 445 922;+34-630 925 742;+34-666 163 200","EMAIL":"presidente@aeroclubdealbacete.com","CITY":"ALBACETE","ELEV":"680,00","LAT":"390558,7N","LONG":"0014325W","LAT_DD":39.099639,"LONG_DD":-1.723611,"HORARIO":"Sunrise to sunset","VFR_URL":"https://guiavfr.enaire.es/contenido_GuiaVFR/AD/LE_guiaVFR_LETY.html","IFR":"","OPERATOR":"Aeroclub de Albacete C.D.B.","URL":"https://www.aeroclubdealbacete.com"},{"NAME_TXT":"AERODEL","IDENT_TXT":"LEDE","PHONE":"","EMAIL":"","CITY":"Córdoba","ELEV":"87,00","LAT":"375006,2N","LONG":"0045344,8W","LAT_DD":37.835056,"LONG_DD":-4.895778,"HORARIO":"","VFR_URL":"https://guiavfr.enaire.es/contenido_GuiaVFR/AD/LE_guiaVFR_LEDE.html","IFR":"","OPERATOR":"Aeronáutica Delgado, S.L.","URL":""},{"NAME_TXT":"AINSA-COSCOJUELA DE SOBRARBE","IDENT_TXT":"LEOJ","PHONE":"+34-654 101 010;+34-974 500 002","EMAIL":"","CITY":"Coscojuela de Sobrarbe (Huesca)","ELEV":"532,00","LAT":"422052,91N","LONG":"0001109,24E","LAT_DD":42.348031,"LONG_DD":0.1859,"HORARIO":"","VFR_URL":"https://guiavfr.enaire.es/contenido_GuiaVFR/AD/LE_guiaVFR_LEOJ.html","IFR":"","OPERATOR":"Ayuntamiento de Ainsa-Sobrarbe","URL":""},{"NAME_TXT":"ORGAZ","IDENT_TXT":"LEGZ","PHONE":"+34-629 378 419","EMAIL":"confeccionesarroyo@confeccionesarroyo.com","CITY":"Orgaz (Toledo)","ELEV":"722,00","LAT":"394136N","LONG":"0035605W","LAT_DD":39.693333,"LONG_DD":-3.934722,"HORARIO":"","VFR_URL":"https://guiavfr.enaire.es/contenido_GuiaVFR/AD/LE_guiaVFR_LEGZ.html","IFR":"","OPERATOR":"D. Antonio Arroyo García-Aranda","URL":""},{"NAME_TXT":"VILLAMARCO","IDENT_TXT":"LEVL","PHONE":"+34-639 448 889","EMAIL":"info@ulmvillamarco.com","CITY":"Villamarco","ELEV":"2800,00","LAT":"422713N","LONG":"0051712W","LAT_DD":42.453611,"LONG_DD":-5.286667,"HORARIO":"Sunrise to sunset","VFR_URL":"https://guiavfr.enaire.es/contenido_GuiaVFR/AD/LE_guiaVFR_LEVL.html","IFR":"","OPERATOR":"Ultraligeros León, S.L.","URL":"https://www.ulmvillamarco.com"},{"NAME_TXT":"EL MEMBRILLAR","IDENT_TXT":"LEML","PHONE":"+34-639 672 893;+34-915 624 524","EMAIL":"aeródromo.membrillar@grupo-if.com","CITY":"Helechosa de los Montes (Badajoz)","ELEV":"612,00","LAT":"392332,4N","LONG":"0044414,34W","LAT_DD":39.392333,"LONG_DD":-4.737317,"HORARIO":"","VFR_URL":"https://guiavfr.enaire.es/contenido_GuiaVFR/AD/LE_guiaVFR_LEML.html","IFR":"","OPERATOR":"Agropecuaria el Membrillar S.A.","URL":""},{"NAME_TXT":"HOTEL HACIENDA ORÁN","IDENT_TXT":"LEOH","PHONE":"","EMAIL":"","CITY":"Sevilla","ELEV":"19,00","LAT":"371149,85N","LONG":"0055250,24W","LAT_DD":37.197181,"LONG_DD":-5.880622,"HORARIO":"","VFR_URL":"https://guiavfr.enaire.es/contenido_GuiaVFR/AD/LE_guiaVFR_LEOH.html","IFR":"","OPERATOR":"Hacienda Orán S.A.","URL":""},{"NAME_TXT":"MARTINAMATOS","IDENT_TXT":"LEMK","PHONE":"+34-687 714 564","EMAIL":"","CITY":"Santa Cruz del Retamar (Toledo)","ELEV":"559,00","LAT":"400558,08N","LONG":"0041739,5W","LAT_DD":40.099467,"LONG_DD":-4.294306,"HORARIO":"","VFR_URL":"https://guiavfr.enaire.es/contenido_GuiaVFR/AD/LE_guiaVFR_LEMK.html","IFR":"","OPERATOR":"Antonio Beneytez Martín","URL":""},{"NAME_TXT":"VILLAFRANCA DE CÓRDOBA","IDENT_TXT":"LEVJ","PHONE":"+34-653 986 765;+34-658 968 685","EMAIL":"vuelovillafranca@hotmail.com","CITY":"Villafranca de Córdoba","ELEV":"492,00","LAT":"375612,05N","LONG":"0043158,49W","LAT_DD":37.936681,"LONG_DD":-4.532914,"HORARIO":"","VFR_URL":"https://guiavfr.enaire.es/contenido_GuiaVFR/AD/LE_guiaVFR_LEVJ.html","IFR":"","OPERATOR":"Antonio López Gutiérrez","URL":""},{"NAME_TXT":"TARAGUDO","IDENT_TXT":"LETD","PHONE":"+34-649 030 863","EMAIL":"benitobaldominos@mydair.com","CITY":"Guadalajara","ELEV":"778,00","LAT":"404914,55N","LONG":"0030535,24W","LAT_DD":40.820708,"LONG_DD":-3.093122,"HORARIO":"","VFR_URL":"https://guiavfr.enaire.es/contenido_GuiaVFR/AD/LE_guiaVFR_LETD.html","IFR":"","OPERATOR":"Mydair S.L.U.","URL":""},{"NAME_TXT":"MUNICIPAL DE POZO CAÑADA","IDENT_TXT":"LEPZ","PHONE":"+34-608 078 220","EMAIL":"cdaeroclubsanjuan@gmail.com;gregorio@ingetel21.es","CITY":"Albacete","ELEV":"860,00","LAT":"384752N","LONG":"0014538W","LAT_DD":38.797778,"LONG_DD":-1.760556,"HORARIO":"","VFR_URL":"https://guiavfr.enaire.es/contenido_GuiaVFR/AD/LE_guiaVFR_LEPZ.html","IFR":"","OPERATOR":"Aeroclub San Juan","URL":""},{"NAME_TXT":"EL SALOBRAL","IDENT_TXT":"LEDL","PHONE":"+34-629 857 428;+34-675 056 713","EMAIL":"formacion@aerotraining.es;gallardo7@gmail.com","CITY":"Ávila","ELEV":"3500,00","LAT":"403616,84N","LONG":"0044729,63W","LAT_DD":40.604678,"LONG_DD":-4.791564,"HORARIO":"","VFR_URL":"https://guiavfr.enaire.es/contenido_GuiaVFR/AD/LE_guiaVFR_LEDL.html","IFR":"","OPERATOR":"Recreativos Fortuna S.L.","URL":""},{"NAME_TXT":"GARCÍA","IDENT_TXT":"LEAI","PHONE":"+34-639 161 755","EMAIL":"apenavalles@gmail.com","CITY":"TARRAGONA","ELEV":"159,00","LAT":"410649,77N","LONG":"0004242,28E","LAT_DD":41.113825,"LONG_DD":0.711744,"HORARIO":"","VFR_URL":"https://guiavfr.enaire.es/contenido_GuiaVFR/AD/LE_guiaVFR_LEAI.html","IFR":"","OPERATOR":"Abdón Pena Valles","URL":""},{"NAME_TXT":"AEROSIDONIA","IDENT_TXT":"LECX","PHONE":"+34-606 977 164;+34-647 055 693","EMAIL":"clubdeportivoaerosidonia@gmail.com;msevillita@hotmail.com","CITY":"CADIZ","ELEV":"69,00","LAT":"362625,96N","LONG":"0055625W","LAT_DD":36.440544,"LONG_DD":-5.940278,"HORARIO":"","VFR_URL":"https://guiavfr.enaire.es/contenido_GuiaVFR/AD/LE_guiaVFR_LECX.html","IFR":"","OPERATOR":"Escuela de vuelo Servidelta S.L","URL":""},{"NAME_TXT":"FUENTE OBEJUNA","IDENT_TXT":"LEFU","PHONE":"+34-957 585 175","EMAIL":"admin@elaaviacion.com;ela-jose@elaaviacion.com ;ela-laura@elaaviacion.com","CITY":"FUENTE OBEJUNA (CÓRDOBA)","ELEV":"531,00","LAT":"381654N","LONG":"0052400W","LAT_DD":38.281667,"LONG_DD":-5.4,"HORARIO":"","VFR_URL":"https://guiavfr.enaire.es/contenido_GuiaVFR/AD/LE_guiaVFR_LEFU.html","IFR":"","OPERATOR":"ELA Aviación SL","URL":""},{"NAME_TXT":"VILLANUEVA DE GÁLLEGO","IDENT_TXT":"LEWG","PHONE":"+34-660 208 933","EMAIL":"clubulmvillanueva@gmail.com","CITY":"Villanueva de Gállego y Zaragoza","ELEV":"938,00","LAT":"414715,57N","LONG":"0005104,77W","LAT_DD":41.787658,"LONG_DD":-0.851325,"HORARIO":"Sunrise to sunset","VFR_URL":"https://guiavfr.enaire.es/contenido_GuiaVFR/AD/LE_guiaVFR_LEWG.html","IFR":"","OPERATOR":"Club de vuelo ULM Villanueva de Gállego","URL":""},{"NAME_TXT":"ALIAGUILLA","IDENT_TXT":"LEAK","PHONE":"+34-609 070 430","EMAIL":"delfingarciahernandez@gmail.com","CITY":"Aliaguilla","ELEV":"3502,00","LAT":"394531N","LONG":"0012010W","LAT_DD":39.758611,"LONG_DD":-1.336111,"HORARIO":"Sunrise to sunset","VFR_URL":"https://guiavfr.enaire.es/contenido_GuiaVFR/AD/LE_guiaVFR_LEAK.html","IFR":"","OPERATOR":"Delfín García Hernández","URL":""},{"NAME_TXT":"SON ALBERTÍ","IDENT_TXT":"LEJF","PHONE":"+34-607 702 445","EMAIL":"bird1958@gmail.com","CITY":"Llucmajor (Mallorca)","ELEV":"70,00","LAT":"392402,1492N","LONG":"0025137,9584E","LAT_DD":39.400597,"LONG_DD":2.860544,"HORARIO":"","VFR_URL":"https://guiavfr.enaire.es/contenido_GuiaVFR/AD/LE_guiaVFR_LEJF.html","IFR":"","OPERATOR":"D. Juan Francisco Socias Escudero","URL":""},{"NAME_TXT":"HIDROPUERTO LUIS MINGORANCE","IDENT_TXT":"LEGG","PHONE":"+34-659 661 630","EMAIL":"luislechon@telefonica.net","CITY":"Alange (Badajoz)","ELEV":"265,00","LAT":"384645,0104N","LONG":"0061504,7899W","LAT_DD":38.77917,"LONG_DD":-6.251331,"HORARIO":"","VFR_URL":"","IFR":"","OPERATOR":"Aeroclub Sierra de Alange","URL":""},{"NAME_TXT":"ANTIGUA - FUERTEVENTURA","IDENT_TXT":"GCAT","PHONE":"+34-655 778 511","EMAIL":"aerodromoeljarde@hotmail.com","CITY":"","ELEV":"561,00","LAT":"282328N","LONG":"0135859W","LAT_DD":28.391111,"LONG_DD":-13.983056,"HORARIO":"","VFR_URL":"https://guiavfr.enaire.es/contenido_GuiaVFR/AD/LE_guiaVFR_GCAT.html","IFR":"","OPERATOR":"D. Aridane Urquía Gutiérrez","URL":""},{"NAME_TXT":"CARCELÉN","IDENT_TXT":"LEER","PHONE":"+34-925 248 622","EMAIL":"uas.incendios@jccm.es","CITY":"Albacete","ELEV":"828,00","LAT":"390759,4N","LONG":"0011531,48W","LAT_DD":39.133167,"LONG_DD":-1.258744,"HORARIO":"","VFR_URL":"https://guiavfr.enaire.es/contenido_GuiaVFR/AD/LE_guiaVFR_LEER.html","IFR":"","OPERATOR":"Consejería De Desarrollo Sostenible De La Junta De Comunidades De Castilla-La Mancha","URL":""},{"NAME_TXT":"QUINTO DE DON PEDRO","IDENT_TXT":"LEQP","PHONE":"+34-925 248 622","EMAIL":"uas.incendios@jccm.es","CITY":"Toledo","ELEV":"776,21","LAT":"391745,48N","LONG":"0034957,41W","LAT_DD":39.295967,"LONG_DD":-3.832614,"HORARIO":"","VFR_URL":"https://guiavfr.enaire.es/contenido_GuiaVFR/AD/LE_guiaVFR_LEQP.html","IFR":"","OPERATOR":"Consejería De Desarrollo Sostenible De La Junta De Comunidades De Castilla-La Mancha","URL":""},{"NAME_TXT":"ROZAS","IDENT_TXT":"LERO","PHONE":"+34-601 922 019;+34-982 310 114","EMAIL":"administracion@aerolugo.es","CITY":"ROZAS (LUGO)","ELEV":"1440,00","LAT":"430657N","LONG":"0072749W","LAT_DD":43.115833,"LONG_DD":-7.463611,"HORARIO":"Sunrise to sunset","VFR_URL":"https://guiavfr.enaire.es/contenido_GuiaVFR/AD/LE_guiaVFR_LERO.html","IFR":"","OPERATOR":"Real Aeroclub de Lugo.","URL":""},{"NAME_TXT":"CALA'N BLANES","IDENT_TXT":"","PHONE":"","EMAIL":"","CITY":"CALA'N BLANES (MENORCA)","ELEV":"","LAT":"395947,43N","LONG":"0034839,49E","LAT_DD":39.996508,"LONG_DD":3.810969,"HORARIO":"","VFR_URL":"","IFR":"","OPERATOR":"PEDRO DE WENETZ Y LLOPIS","URL":""}]
+;
+
+// ── State ──
+let filtered = [...DATA];
+let selIdx = null;
+let cmpList = [];
+const vfrCache = {};
+let leafletMap = null;
+let markers = [];
+let currentLayer = null;
+let activeFilter = 'all';
+
+// ── Init ──
+document.addEventListener('DOMContentLoaded', () => {
+  document.getElementById('cntTotal').textContent = DATA.length;
+  document.getElementById('hCount').textContent = DATA.length;
+  renderTable(DATA);
+});
+
+// ── Aerodrome service score ──
+function svcScore(a) {
+  let s = 0;
+  if (a.PHONE) s += 25;
+  if (a.EMAIL) s += 20;
+  if (a.VFR_URL) s += 25;
+  if (a.HORARIO && !['Sunrise to sunset','Sin horario específico'].includes(a.HORARIO)) s += 15;
+  if (a.IDENT_TXT) s += 10;
+  if (a.URL) s += 5;
+  return Math.min(s, 100);
+}
+
+function scoreColor(s) {
+  if (s >= 70) return '#0d9e6c';
+  if (s >= 40) return '#f59f00';
+  return '#dc3545';
+}
+
+function scoreColorHex(s) {
+  if (s >= 70) return '#0d9e6c';
+  if (s >= 40) return '#e8a317';
+  if (s >= 20) return '#e06c00';
+  return '#dc3545';
+}
+
+// ── Table ──
+function renderTable(data) {
+  filtered = data;
+  document.getElementById('cntShown').textContent = data.length;
+  const tb = document.getElementById('tBody');
+  if (!data.length) {
+    tb.innerHTML = `<tr><td colspan="7"><div class="empty"><span class="empty-icon">✈</span>Sin resultados para esta búsqueda</div></td></tr>`;
+    return;
+  }
+  tb.innerHTML = data.map((a, i) => {
+    const inCmp = cmpList.some(c => c._key === aKey(a));
+    const contact = [];
+    if (a.PHONE) contact.push(`<a href="tel:${a.PHONE.split(';')[0].trim()}">${a.PHONE.split(';')[0].trim()}</a>`);
+    if (a.EMAIL) contact.push(`<a href="mailto:${a.EMAIL.split(';')[0]}">${a.EMAIL.split(';')[0]}</a>`);
+    const contactHtml = contact.length ? contact.join('<br>') : '<span class="no-data">—</span>';
+    
+    const vfrBtn = a.VFR_URL
+      ? `<span class="btn-vfr" onclick="event.stopPropagation();">↗ VFR</span>`
+      : `<span class="no-data">—</span>`;
+    const cmpCls = inCmp ? 'btn-cmp on' : 'btn-cmp';
+    const cmpTxt = inCmp ? '✓' : '+';
+    
+    return `<tr onclick="selectRow(${i})" class="${selIdx === i ? 'sel' : ''}">
+      <td class="td-icao">${a.IDENT_TXT || '<span class="no-data">—</span>'}</td>
+      <td class="td-name">${a.NAME_TXT}</td>
+      <td class="td-city">${a.CITY || '—'}</td>
+      <td class="td-elev">${a.ELEV ? parseFloat(a.ELEV.replace(',','.')) + ' ft' : '—'}</td>
+      <td class="td-contact">${contactHtml}</td>
+      <td>${vfrBtn}</td>
+      <td><button class="${cmpCls}" onclick="event.stopPropagation();toggleCmp(${i})">${cmpTxt}</button></td>
+    </tr>`;
+  }).join('');
+}
+
+function filterTable() {
+  const q = document.getElementById('searchInput').value.toLowerCase().trim();
+  const r = q ? DATA.filter(a =>
+    [a.NAME_TXT,a.IDENT_TXT,a.CITY,a.OPERATOR,a.EMAIL,a.PHONE].some(f => (f||'').toLowerCase().includes(q))
+  ) : [...DATA];
+  selIdx = null;
+  closeDetail();
+  renderTable(r);
+}
+
+function selectRow(localIdx) {
+  selIdx = localIdx;
+  const a = filtered[localIdx];
+  
+  document.getElementById('dpIcao').textContent = a.IDENT_TXT || '—';
+  document.getElementById('dpName').textContent = a.NAME_TXT;
+  document.getElementById('dpCity').textContent = a.CITY || '';
+  document.getElementById('dpOperator').textContent = a.OPERATOR || '—';
+  document.getElementById('dpElev').textContent = a.ELEV ? parseFloat(a.ELEV.replace(',','.')) + ' ft' : '—';
+  document.getElementById('dpCoord').textContent = a.LAT && a.LONG ? a.LAT + ' / ' + a.LONG : '—';
+  document.getElementById('dpHorario').textContent = a.HORARIO || 'No especificado';
+  document.getElementById('dpPhone').innerHTML = a.PHONE ? a.PHONE.split(';').map(p=>`<a href="tel:${p.trim()}">${p.trim()}</a>`).join(' · ') : '—';
+  document.getElementById('dpEmail').innerHTML = a.EMAIL ? a.EMAIL.split(';').map(e=>`<a href="mailto:${e.trim()}">${e.trim()}</a>`).join(' · ') : '—';
+  document.getElementById('dpUrl').innerHTML = a.URL ? `<a href="${a.URL}" target="_blank">${a.URL}</a>` : '—';
+  
+  // Service tags
+  const svcs = document.getElementById('dpServices');
+  const tags = [];
+  tags.push(a.PHONE ? '<span class="svc-tag svc-yes">📞 Teléfono</span>' : '<span class="svc-tag svc-no">📞 Sin teléfono</span>');
+  tags.push(a.EMAIL ? '<span class="svc-tag svc-yes">📧 Email</span>' : '<span class="svc-tag svc-no">📧 Sin email</span>');
+  tags.push(a.VFR_URL ? '<span class="svc-tag svc-yes">📋 Ficha VFR</span>' : '<span class="svc-tag svc-no">📋 Sin ficha</span>');
+  tags.push(a.HORARIO ? '<span class="svc-tag svc-yes">🕐 Horario</span>' : '<span class="svc-tag svc-warn">🕐 Sin horario</span>');
+  svcs.innerHTML = tags.join('');
+  
+  // VFR link
+  const extLink = document.getElementById('vfrExtLink');
+  if (a.VFR_URL) { extLink.href = a.VFR_URL; extLink.style.display = ''; }
+  else extLink.style.display = 'none';
+  
+  loadVFR(a);
+  loadENAIREFicha(a);
+  
+  document.getElementById('detailPanel').style.display = 'block';
+  renderTable(filtered);
+  setTimeout(() => document.getElementById('detailPanel').scrollIntoView({behavior:'smooth', block:'start'}), 50);
+}
+
+function closeDetail() {
+  document.getElementById('detailPanel').style.display = 'none';
+  document.getElementById('enaireFichaWrap').style.display = 'none';
+  selIdx = null;
+  renderTable(filtered);
+}
+
+// ── Fetch HTML from ENAIRE (with CORS proxy fallbacks) ──
+async function fetchENAIRE(url) {
+  try { const r = await fetch(url, { mode: 'cors' }); if (r.ok) return await r.text(); } catch(e) {}
+  try { const r = await fetch('https://api.allorigins.win/raw?url=' + encodeURIComponent(url)); if (r.ok) return await r.text(); } catch(e) {}
+  try { const r = await fetch('https://corsproxy.io/?' + encodeURIComponent(url)); if (r.ok) return await r.text(); } catch(e) {}
+  try { const r = await fetch('https://corsproxy.org/?' + encodeURIComponent(url)); if (r.ok) return await r.text(); } catch(e) {}
+  return null;
+}
+
+const rawHtmlCache = {};
+
+// ── VFR parsed data loader ──
+async function loadVFR(a) {
+  const body = document.getElementById('vfrBody');
+  if (!a.VFR_URL) {
+    body.innerHTML = '<div class="vfr-no-data"><span class="vfr-no-data-icon">📋</span><span>Sin ficha GuíaVFR para este aeródromo</span></div>';
+    return;
+  }
+  const ck = a.IDENT_TXT || a.NAME_TXT;
+  if (vfrCache[ck]) { body.className = ''; body.innerHTML = vfrCache[ck]; return; }
+  body.className = 'loading';
+  body.innerHTML = '<div class="spinner"></div><span>Extrayendo datos VFR…</span>';
+  try {
+    let h = rawHtmlCache[ck]; if (!h) { h = await fetchENAIRE(a.VFR_URL); if(h) rawHtmlCache[ck]=h; }
+    if (!h) throw new Error('Sin acceso');
+    const doc = new DOMParser().parseFromString(h, 'text/html');
+    const result = parseENAIREDoc(doc, a);
+    vfrCache[ck] = result; body.className = ''; body.innerHTML = result;
+  } catch(e) {
+    body.className = '';
+    body.innerHTML = `<div class="vfr-no-data"><span class="vfr-no-data-icon">⚠</span><span>No se pudo extraer los datos.</span><a href="${a.VFR_URL}" target="_blank" style="color:var(--blue);font-family:var(--mono);font-size:0.82rem;margin-top:12px;padding:8px 16px;border:1px solid var(--blue);border-radius:6px;text-decoration:none">↗ Abrir ficha en ENAIRE</a></div>`;
+  }
+}
+
+// ── Parse ENAIRE structured data ──
+function parseENAIREDoc(doc, a) {
+  let html = '';
+  const allText = doc.body ? doc.body.textContent : '';
+  function getTD(table) {
+    const rows = [];
+    table.querySelectorAll('tr').forEach(tr => {
+      const c = []; tr.querySelectorAll('td, th').forEach(td => c.push(td.textContent.trim()));
+      if (c.some(x=>x)) rows.push(c);
+    });
+    return rows;
+  }
+  // FREQ
+  const fm = [...allText.matchAll(/(\d{3}\.\d{3})\s*MHz/g)];
+  const app = allText.match(/APP[:\s]*(\d{3}\.\d{3})/);
+  const twr = allText.match(/TWR[:\s]*(\d{3}\.\d{3})/);
+  const mf = fm.length ? fm[0][1] : null;
+  html += '<div class="vfr-section"><div class="vfr-section-title">Frecuencias de radio</div><div class="vfr-grid">';
+  if (mf) html += `<div class="vfr-chip"><div class="vfr-chip-label">Principal</div><div class="vfr-chip-val freq">${mf} MHz</div></div>`;
+  if (app) html += `<div class="vfr-chip"><div class="vfr-chip-label">APP</div><div class="vfr-chip-val freq">${app[1]} MHz</div></div>`;
+  if (twr) html += `<div class="vfr-chip"><div class="vfr-chip-label">TWR</div><div class="vfr-chip-val freq">${twr[1]} MHz</div></div>`;
+  if (!mf&&!app&&!twr) html += '<div class="vfr-chip"><div class="vfr-chip-label">Frecuencia</div><div class="vfr-chip-val">Ver ficha completa</div></div>';
+  html += '</div></div>';
+  // RWY
+  let rwy = false;
+  doc.querySelectorAll('table').forEach(t => {
+    if (t.textContent.includes('RWY') && t.textContent.includes('DIM') && !rwy) {
+      rwy = true; const rows = getTD(t);
+      html += '<div class="vfr-section"><div class="vfr-section-title">Pista(s)</div><div class="vfr-grid">';
+      const hdr = rows[0]||[]; const si = hdr.findIndex(h=>h.includes('SFC'));
+      for (let i=1;i<rows.length;i++) { const r=rows[i]; if(r.length>=2&&r[0]) { const sfc=si>=0&&r[si]?r[si]:'—'; html+=`<div class="vfr-chip"><div class="vfr-chip-label">Pista ${r[0].replace(/\s+/g,' ')}</div><div class="vfr-chip-val">${r[1]||'—'} m · ${sfc}</div></div>`; } }
+      html += '</div></div>';
+    }
+  });
+  if (!rwy) html += '<div class="vfr-section"><div class="vfr-section-title">Pista(s)</div><div class="vfr-grid"><div class="vfr-chip"><div class="vfr-chip-label">Datos</div><div class="vfr-chip-val">Ver ficha completa abajo</div></div></div></div>';
+  // SERVICES
+  const fuel = allText.match(/[Cc]ombustible[:\s]*(.*?)(?:\.|$)/m);
+  const hang = allText.match(/[Hh]angar(?:es)?[:\s]*(.*?)(?:\.|$)/m);
+  const rest = allText.match(/[Rr]estaurante(.*?)(?:\.|$)/m);
+  html += '<div class="vfr-section"><div class="vfr-section-title">Combustible y servicios</div><div class="vfr-grid">';
+  html += fuel&&fuel[1].trim() ? `<div class="vfr-chip"><div class="vfr-chip-label">Combustible</div><div class="vfr-chip-val fuel">${fuel[1].trim().substring(0,120)}</div></div>` : '<div class="vfr-chip"><div class="vfr-chip-label">Combustible</div><div class="vfr-chip-val">No indicado</div></div>';
+  if (hang) html += `<div class="vfr-chip"><div class="vfr-chip-label">Hangares</div><div class="vfr-chip-val">${hang[1].trim().substring(0,80)||'Sí'}</div></div>`;
+  if (rest) html += `<div class="vfr-chip"><div class="vfr-chip-label">Restaurante</div><div class="vfr-chip-val">Sí ${rest[1].trim().substring(0,60)}</div></div>`;
+  html += '</div></div>';
+  // PROCEDURES
+  const ll = allText.match(/LLEGADAS\s*([\s\S]*?)(?=SALIDAS|INCORPORACIONES|$)/i);
+  const sl = allText.match(/SALIDAS\s*([\s\S]*?)(?=NOTA|COORDENADAS|Logo ENAIRE|GUÍA VFR|$)/i);
+  if (ll) { html += '<div class="vfr-section"><div class="vfr-section-title">Llegadas</div><div class="vfr-proc">'+ll[1].trim().substring(0,700)+'</div></div>'; }
+  if (sl) { html += '<div class="vfr-section"><div class="vfr-section-title">Salidas</div><div class="vfr-proc">'+sl[1].trim().substring(0,700)+'</div></div>'; }
+  // ALERTS
+  const al = allText.match(/Alertas?\s*([\s\S]*?)(?=Otros|Tasas|Logo|GUÍA|$)/i);
+  if (al&&al[1].trim().length>10) html += '<div class="vfr-section"><div class="vfr-section-title">Alertas</div><div class="vfr-proc" style="border-left-color:var(--amber)">'+al[1].trim().substring(0,500)+'</div></div>';
+  html += `<div style="margin-top:14px;padding:10px 14px;background:var(--gray-50);border-radius:8px;font-size:0.7rem;color:var(--gray-500);font-family:var(--mono)">✅ Datos extraídos de ENAIRE — <a href="${a.VFR_URL}" target="_blank" style="color:var(--blue)">Ver original ↗</a> — Ficha completa más abajo</div>`;
+  return html;
+}
+
+// ── ENAIRE FULL FICHA — Render complete HTML ──
+const enaireCache = {};
+
+async function loadENAIREFicha(a) {
+  const wrap = document.getElementById('enaireFichaWrap');
+  const content = document.getElementById('enaireFichaContent');
+  const link = document.getElementById('enaireFichaLink');
+  if (!a.VFR_URL) { wrap.style.display = 'none'; return; }
+  wrap.style.display = 'block';
+  link.href = a.VFR_URL;
+
+  // Set PDF download link (same URL but .pdf instead of .html)
+  const pdfLink = document.getElementById('enairePdfLink');
+  const pdfUrl = a.VFR_URL.replace(/\.html$/, '.pdf');
+  pdfLink.href = pdfUrl;
+  pdfLink.style.display = 'inline-flex';
+  const ck = a.IDENT_TXT || a.NAME_TXT;
+  if (enaireCache[ck]) { content.innerHTML = enaireCache[ck]; return; }
+  content.innerHTML = '<div class="vfr-no-data" style="min-height:200px;padding:40px"><div class="spinner"></div><span style="margin-top:12px">Cargando ficha ENAIRE completa…</span></div>';
+
+  try {
+    let h = rawHtmlCache[ck]; if(!h) { h = await fetchENAIRE(a.VFR_URL); if(h) rawHtmlCache[ck]=h; }
+    if (!h) throw new Error('Sin acceso');
+
+    const baseUrl = a.VFR_URL.substring(0, a.VFR_URL.lastIndexOf('/') + 1);
+    const domain = 'https://guiavfr.enaire.es';
+    const doc = new DOMParser().parseFromString(h, 'text/html');
+
+    // Rewrite all img src to absolute URLs + classify icons vs content images
+    doc.querySelectorAll('img').forEach(img => {
+      let src = img.getAttribute('src');
+      if (!src) return;
+      if (src.startsWith('//')) src = 'https:' + src;
+      else if (src.startsWith('/')) src = domain + src;
+      else if (!src.startsWith('http')) src = baseUrl + src;
+      img.setAttribute('src', src);
+      img.removeAttribute('srcset');
+
+      // Detect small header/footer icons (SVGs in /iconos/ or /footer/ paths, or transport icons)
+      const isIcon = src.includes('/iconos/') || src.includes('/footer/') || src.includes('transporte') || src.includes('enaire.svg');
+      if (isIcon) {
+        img.classList.add('enaire-icon');
+        img.style.maxWidth = '';
+        img.style.height = '';
+      } else {
+        img.style.maxWidth = '100%';
+        img.style.height = 'auto';
+      }
+    });
+
+    // Rewrite CSS links
+    doc.querySelectorAll('link[rel="stylesheet"]').forEach(lnk => {
+      let href = lnk.getAttribute('href');
+      if (!href) return;
+      if (href.startsWith('//')) href = 'https:' + href;
+      else if (href.startsWith('/')) href = domain + href;
+      else if (!href.startsWith('http')) href = baseUrl + href;
+      lnk.setAttribute('href', href);
+    });
+
+    // Rewrite background-image urls
+    doc.querySelectorAll('[style]').forEach(el => {
+      let s = el.getAttribute('style');
+      if (s && s.includes('url(')) {
+        s = s.replace(/url\(['"]?(?!https?:)(\/[^'")\s]+)['"]?\)/g, "url('" + domain + "$1')");
+        s = s.replace(/url\(['"]?(?!https?:|\/)([^'")\s]+)['"]?\)/g, "url('" + baseUrl + "$1')");
+        el.setAttribute('style', s);
+      }
+    });
+
+    // Remove scripts
+    doc.querySelectorAll('script').forEach(s => s.remove());
+
+    const bodyContent = doc.body ? doc.body.innerHTML : doc.documentElement.innerHTML;
+
+    // Collect original styles
+    let styles = '';
+    doc.querySelectorAll('style').forEach(s => { styles += s.textContent; });
+    doc.querySelectorAll('link[rel="stylesheet"]').forEach(lnk => {
+      const href = lnk.getAttribute('href');
+      if (href) styles += '@import url("' + href + '");\n';
+    });
+
+    const rendered = `
+      <div class="enaire-rendered" style="padding:24px;">
+        <style>
+          .enaire-rendered { font-family: 'Instrument Sans', sans-serif; color: #212529; line-height: 1.6; }
+          .enaire-rendered * { box-sizing: border-box; max-width: 100%; }
+          .enaire-rendered img { max-width: 100%; height: auto; border-radius: 8px; margin: 10px 0; box-shadow: 0 2px 12px rgba(0,0,0,0.08); }
+          /* Header/footer SVG icons — keep them small and inline */
+          .enaire-rendered img.enaire-icon { display: inline-block; width: 32px; height: 32px; max-width: 32px; margin: 4px 6px 4px 0; vertical-align: middle; border-radius: 0; box-shadow: none; }
+          .enaire-rendered table { width: 100%; border-collapse: collapse; margin: 12px 0; font-size: 0.82rem; }
+          .enaire-rendered th, .enaire-rendered td { padding: 8px 12px; border: 1px solid #e9ecef; text-align: left; }
+          .enaire-rendered th { background: #f8f9fa; font-weight: 600; font-size: 0.75rem; color: #495057; }
+          .enaire-rendered h1, .enaire-rendered h2 { color: #1a73e8; margin: 24px 0 12px; font-weight: 700; }
+          .enaire-rendered h1 { font-size: 1.3rem; }
+          .enaire-rendered h2 { font-size: 1.05rem; border-bottom: 2px solid #e8f0fe; padding-bottom: 8px; }
+          .enaire-rendered h3, .enaire-rendered h4 { font-size: 0.9rem; color: #343a40; margin: 16px 0 8px; font-weight: 600; }
+          .enaire-rendered p { margin: 6px 0; }
+          .enaire-rendered a { color: #1a73e8; }
+          .enaire-rendered blockquote { border-left: 3px solid #1a73e8; margin: 8px 0; padding: 8px 16px; background: #f8f9fa; border-radius: 0 8px 8px 0; }
+          ${styles}
+        </style>
+        ${bodyContent}
+      </div>`;
+    enaireCache[ck] = rendered;
+    content.innerHTML = rendered;
+  } catch(e) {
+    // Fallback: iframe
+    console.warn('ENAIRE render failed, iframe fallback:', e);
+    const fb = `<div style="padding:16px;text-align:center;">
+      <p style="font-size:0.82rem;color:#868e96;margin-bottom:12px;font-family:var(--mono)">No se pudo renderizar directamente. Cargando en iframe…</p>
+      <iframe src="${a.VFR_URL}" style="width:100%;height:900px;border:1px solid #e9ecef;border-radius:8px;" sandbox="allow-same-origin allow-scripts" loading="lazy" title="Ficha ENAIRE ${a.IDENT_TXT||a.NAME_TXT}"></iframe>
+      <p style="margin-top:12px"><a href="${a.VFR_URL}" target="_blank" style="color:#1a73e8;font-family:var(--mono);font-size:0.78rem">↗ Si no se visualiza, abrir en ENAIRE</a></p>
+    </div>`;
+    enaireCache[ck] = fb;
+    content.innerHTML = fb;
+  }
+}
+
+let enaireCollapsed = false;
+function toggleEnaireCollapse() {
+  enaireCollapsed = !enaireCollapsed;
+  document.getElementById('enaireFichaBody').style.maxHeight = enaireCollapsed ? '0px' : 'none';
+  document.getElementById('enaireFichaToggle').textContent = enaireCollapsed ? '▶ Expandir' : '▼ Colapsar';
+}
+
+function showVfr500Warning() {
+  const w = document.getElementById('vfr500Warning');
+  w.style.display = 'block';
+  setTimeout(() => { w.style.display = 'none'; }, 15000);
+}
+
+// ── Key helper ──
+function aKey(a) { return (a.IDENT_TXT || '') + '_' + a.NAME_TXT; }
+
+// ── Comparador ──
+function toggleCmp(localIdx) {
+  const a = {...filtered[localIdx], _key: aKey(filtered[localIdx])};
+  const i = cmpList.findIndex(c => c._key === a._key);
+  if (i >= 0) cmpList.splice(i, 1);
+  else {
+    if (cmpList.length >= 6) return alert('Máximo 6 aeródromos en el comparador');
+    cmpList.push(a);
+  }
+  updateCmpBadge();
+  renderTable(filtered);
+}
+
+function updateCmpBadge() {
+  const b = document.getElementById('cmpBadge');
+  b.style.display = cmpList.length ? 'inline' : 'none';
+  b.textContent = cmpList.length;
+}
+
+function clearCmp() {
+  cmpList = [];
+  updateCmpBadge();
+  renderCmp();
+  renderTable(filtered);
+}
+
+// ── Service data cache (parsed from ENAIRE HTML) ──
+const svcDataCache = {};
+
+function extractServices(rawHtml) {
+  if (!rawHtml) return {};
+  const txt = rawHtml.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
+  const fuel = txt.match(/[Cc]ombustible[:\s]+(.*?)(?:\.\s|$)/m);
+  const hang = txt.match(/[Hh]angar(?:es)?[:\s]+(.*?)(?:\.\s|$)/m);
+  const rest = txt.match(/[Rr]estaurante(.*?)(?:\.\s|$)/m);
+  const taxi = txt.match(/[Tt]ax(?:i|is)[:\s]+(.*?)(?:\.\s|$)/m);
+  const bus = txt.match(/[Tt]ransporte\s+p[uú]blico[:\s]+(.*?)(?:\.\s|$)/m);
+  const alq = txt.match(/[Aa]lquiler\s+de\s+coches/m);
+  const met = txt.match(/[Mm]eteorolog[ií]a[:\s]+(.*?)(?:\.\s|$)/m);
+  const info = txt.match(/[Ii]nformaci[oó]n\s+tur[ií]stica[:\s]+(.*?)(?:\.\s|$)/m);
+  const taller = txt.match(/[Tt]aller[:\s]+(.*?)(?:\.\s|$)/m);
+  return {
+    fuel: fuel ? fuel[1].trim().substring(0,100) : null,
+    hangar: hang ? (hang[1].trim().substring(0,80) || 'Sí') : null,
+    restaurant: rest ? ('Sí' + (rest[1].trim() ? ' ' + rest[1].trim().substring(0,50) : '')) : null,
+    taxi: taxi ? (taxi[1].trim().substring(0,80) || 'Sí') : null,
+    transport: bus ? (bus[1].trim().substring(0,80) || 'Sí') : null,
+    carRental: alq ? 'Sí' : null,
+    meteo: met ? (met[1].trim().substring(0,50) || 'Sí') : null,
+    tourism: info ? 'Sí' : null,
+    workshop: taller ? (taller[1].trim().substring(0,60) || 'Sí') : null,
+  };
+}
+
+async function ensureENAIREData(a) {
+  const ck = a.IDENT_TXT || a.NAME_TXT;
+  if (svcDataCache[ck]) return svcDataCache[ck];
+  if (rawHtmlCache[ck]) {
+    svcDataCache[ck] = extractServices(rawHtmlCache[ck]);
+    return svcDataCache[ck];
+  }
+  if (!a.VFR_URL) return {};
+  try {
+    const html = await fetchENAIRE(a.VFR_URL);
+    if (html) {
+      rawHtmlCache[ck] = html;
+      svcDataCache[ck] = extractServices(html);
+      return svcDataCache[ck];
+    }
+  } catch(e) {}
+  return {};
+}
+
+async function renderCmp() {
+  const pills = document.getElementById('cmpPills');
+  pills.innerHTML = cmpList.map((a,i) =>
+    `<span class="cmp-pill"><b>${a.IDENT_TXT||'—'}</b> ${a.NAME_TXT} <button class="cmp-pill-rm" onclick="removeCmp(${i})">×</button></span>`
+  ).join('');
+
+  document.getElementById('cmpEmpty').style.display = cmpList.length ? 'none' : 'block';
+  document.getElementById('cmpWrap').style.display = cmpList.length ? 'block' : 'none';
+  if (!cmpList.length) return;
+
+  // Show loading state
+  document.getElementById('cmpTable').innerHTML = '<tbody><tr><td style="text-align:center;padding:30px;color:var(--gray-400);font-family:var(--mono);font-size:0.8rem"><div class="spinner" style="margin:0 auto 10px"></div>Descargando datos de servicios de ENAIRE…</td></tr></tbody>';
+
+  // Fetch all ENAIRE data in parallel
+  const svcResults = await Promise.all(cmpList.map(a => ensureENAIREData(a)));
+
+  const maxS = Math.max(...cmpList.map(svcScore));
+
+  function svc(a) {
+    const ck = a.IDENT_TXT || a.NAME_TXT;
+    return svcDataCache[ck] || {};
+  }
+
+  const rows = [
+    { l: 'ICAO', f: a => `<span style="font-family:var(--mono);color:var(--blue);font-weight:700;font-size:0.95rem">${a.IDENT_TXT||'—'}</span>` },
+    { l: 'Nombre', f: a => `<strong>${a.NAME_TXT}</strong>` },
+    { l: 'Localidad', f: a => a.CITY||'—' },
+    { l: 'Operador', f: a => `<small>${a.OPERATOR||'—'}</small>` },
+    { l: 'Elevación', f: a => a.ELEV ? parseFloat(a.ELEV.replace(',','.')) + ' ft' : '—' },
+    { l: 'Coordenadas', f: a => `<span style="font-family:var(--mono);font-size:0.72rem">${a.LAT||'—'}<br>${a.LONG||'—'}</span>` },
+    { l: 'Horario', f: a => a.HORARIO ? `<small>${a.HORARIO}</small>` : '<span class="tag-no">Sin especificar</span>' },
+    { l: 'Teléfono', f: a => a.PHONE ? a.PHONE.split(';').map(p => `<a href="tel:${p.trim()}" style="color:var(--blue);text-decoration:none;font-size:0.78rem">${p.trim()}</a>`).join('<br>') : '<span class="tag-no">—</span>' },
+    { l: 'Email', f: a => a.EMAIL ? a.EMAIL.split(';').map(e => `<a href="mailto:${e.trim()}" style="color:var(--blue);text-decoration:none;font-size:0.78rem">${e.trim()}</a>`).join('<br>') : '<span class="tag-no">—</span>' },
+    { l: 'Web', f: a => a.URL ? `<a href="${a.URL}" target="_blank" style="color:var(--blue);font-size:0.75rem;word-break:break-all">${a.URL}</a>` : '<span class="tag-no">—</span>' },
+    { l: 'Ficha VFR', f: a => a.VFR_URL ? `<span class="tag-yes" style="cursor:pointer" onclick="window.open('${a.VFR_URL}','_blank')">✓ Ver ↗</span>` : '<span class="tag-no">✗</span>' },
+    { l: 'PDF', f: a => a.VFR_URL ? `<a href="${a.VFR_URL.replace('.html','.pdf')}" target="_blank" style="color:#dc3545;font-family:var(--mono);font-size:0.72rem;font-weight:600">📄 PDF</a>` : '<span class="tag-no">—</span>' },
+    { l: 'Combustible', f: a => { const s=svc(a); return s.fuel ? `<span class="tag-yes">⛽ ${s.fuel}</span>` : '<span class="tag-no">Sin datos</span>'; }},
+    { l: 'Restaurante', f: a => { const s=svc(a); return s.restaurant ? `<span class="tag-yes">🍽 ${s.restaurant}</span>` : '<span class="tag-no">—</span>'; }},
+    { l: 'Hangares', f: a => { const s=svc(a); return s.hangar ? `<span class="tag-yes">🏠 ${s.hangar}</span>` : '<span class="tag-no">—</span>'; }},
+    { l: 'Taller', f: a => { const s=svc(a); return s.workshop ? `<span class="tag-yes">🔧 ${s.workshop}</span>` : '<span class="tag-no">—</span>'; }},
+    { l: 'Taxi', f: a => { const s=svc(a); return s.taxi ? `<span class="tag-yes">🚕 ${s.taxi}</span>` : '<span class="tag-no">—</span>'; }},
+    { l: 'Alquiler coches', f: a => { const s=svc(a); return s.carRental ? '<span class="tag-yes">🚗 Sí</span>' : '<span class="tag-no">—</span>'; }},
+    { l: 'Transporte', f: a => { const s=svc(a); return s.transport ? `<span class="tag-yes">🚌 ${s.transport}</span>` : '<span class="tag-no">—</span>'; }},
+    { l: 'Meteorología', f: a => { const s=svc(a); return s.meteo ? `<span class="tag-yes">🌤 ${s.meteo}</span>` : '<span class="tag-no">—</span>'; }},
+    { l: 'Info turística', f: a => { const s=svc(a); return s.tourism ? '<span class="tag-yes">ℹ️ Sí</span>' : '<span class="tag-no">—</span>'; }},
+    {
+      l: 'Equipamiento',
+      f: a => {
+        const s = svcScore(a);
+        const best = s === maxS && maxS > 0;
+        return `<div class="score-wrap"><span class="score-n" style="color:${scoreColor(s)}">${s}%</span><div class="score-bar"><div class="score-fill${best?' best':''}" style="width:${s}%;background:${scoreColor(s)}"></div></div></div>`;
+      }
+    }
+  ];
+
+  const thCells = ['<th>Campo</th>', ...cmpList.map(a =>
+    `<th><span style="font-family:var(--mono);color:var(--blue)">${a.IDENT_TXT||'—'}</span><br><small style="font-weight:400;color:var(--gray-500)">${a.NAME_TXT}</small></th>`
+  )].join('');
+  const bodyRows = rows.map(r =>
+    `<tr><td><span class="cmp-row-lbl">${r.l}</span></td>${cmpList.map(a => `<td>${r.f(a)}</td>`).join('')}</tr>`
+  ).join('');
+
+  document.getElementById('cmpTable').innerHTML = `<thead><tr>${thCells}</tr></thead><tbody>${bodyRows}</tbody>`;
+}
+
+function removeCmp(i) {
+  cmpList.splice(i,1);
+  updateCmpBadge();
+  renderCmp();
+  renderTable(filtered);
+}
+
+function addToCmpFromMap(key) {
+  const a = DATA.find(d => aKey(d) === key);
+  if (!a) return;
+  const existing = cmpList.findIndex(c => c._key === key);
+  if (existing >= 0) {
+    alert('Este aeródromo ya está en el comparador');
+    return;
+  }
+  if (cmpList.length >= 6) {
+    alert('Máximo 6 aeródromos en el comparador');
+    return;
+  }
+  cmpList.push({...a, _key: key});
+  updateCmpBadge();
+  // Close popup
+  if (leafletMap) leafletMap.closePopup();
+}
+
+// ── MAP ──
+const tileLayers = {
+  street: 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
+  topo: 'https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png',
+  sat: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'
+};
+const tileAttr = {
+  street: '&copy; OpenStreetMap',
+  topo: '&copy; OpenTopoMap',
+  sat: '&copy; Esri'
+};
+
+function initMap() {
+  if (leafletMap) return;
+  leafletMap = L.map('map').setView([39.5, -3.0], 6);
+  currentLayer = L.tileLayer(tileLayers.topo, { attribution: tileAttr.topo, maxZoom: 18 });
+  currentLayer.addTo(leafletMap);
+  renderMarkers();
+}
+
+function renderMarkers() {
+  // Clear existing
+  markers.forEach(m => leafletMap.removeLayer(m));
+  markers = [];
+  
+  DATA.forEach(a => {
+    if (!a.LAT_DD || !a.LONG_DD) return;
+    
+    // Apply filter
+    if (activeFilter === 'phone' && !a.PHONE) return;
+    if (activeFilter === 'email' && !a.EMAIL) return;
+    if (activeFilter === 'vfr' && !a.VFR_URL) return;
+    
+    const s = svcScore(a);
+    const col = scoreColorHex(s);
+    
+    const icon = L.divIcon({
+      className: '',
+      html: `<div class="marker-pin" style="background:${col};"></div>`,
+      iconSize: [12, 12],
+      iconAnchor: [6, 6],
+      popupAnchor: [0, -8]
+    });
+    
+    const tags = [];
+    if (a.PHONE) tags.push('<span class="popup-tag" style="background:#e6f7f0;color:#0d9e6c">📞 Teléfono</span>');
+    if (a.EMAIL) tags.push('<span class="popup-tag" style="background:#e6f7f0;color:#0d9e6c">📧 Email</span>');
+    if (a.VFR_URL) tags.push('<span class="popup-tag" style="background:#e8f0fe;color:#1a73e8">📋 VFR</span>');
+    if (a.HORARIO) tags.push('<span class="popup-tag" style="background:#fff9db;color:#e8a317">🕐 Horario</span>');
+    
+    const popup = `
+      <div class="popup-icao">${a.IDENT_TXT || '—'}</div>
+      <div class="popup-name">${a.NAME_TXT}</div>
+      <div class="popup-detail">📍 ${a.CITY || 'Sin localidad'}</div>
+      <div class="popup-detail">⬆ ${a.ELEV ? parseFloat(a.ELEV.replace(',','.')) + ' ft' : '—'}</div>
+      ${a.HORARIO ? `<div class="popup-detail">🕐 ${a.HORARIO}</div>` : ''}
+      ${a.PHONE ? `<div class="popup-detail">📞 ${a.PHONE.split(';')[0]}</div>` : ''}
+      <div class="popup-tags">${tags.join('')}</div>
+      <div style="display:flex;gap:6px;margin-top:10px;flex-wrap:wrap;">
+        ${a.VFR_URL ? `<a href="${a.VFR_URL}" target="_blank" style="display:inline-flex;align-items:center;gap:4px;font-size:0.7rem;color:#1a73e8;font-family:JetBrains Mono,monospace;padding:4px 10px;border:1px solid #1a73e8;border-radius:5px;text-decoration:none;">↗ Ficha VFR</a>` : ''}
+        <button onclick="addToCmpFromMap('${aKey(a)}')" style="display:inline-flex;align-items:center;gap:4px;font-size:0.7rem;color:#f59f00;font-family:JetBrains Mono,monospace;padding:4px 10px;border:1px solid #f59f00;border-radius:5px;background:white;cursor:pointer;">⇌ Comparar</button>
+      </div>
+    `;
+    
+    const marker = L.marker([a.LAT_DD, a.LONG_DD], { icon })
+      .bindPopup(popup, { maxWidth: 280 });
+    marker.addTo(leafletMap);
+    markers.push(marker);
+  });
+}
+
+function toggleMapFilter(btn) {
+  document.querySelectorAll('.map-toolbar .filter-btn[data-filter]').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  activeFilter = btn.dataset.filter;
+  renderMarkers();
+}
+
+function switchLayer(type) {
+  ['layerStreet','layerTopo','layerSat'].forEach(id => document.getElementById(id).classList.remove('active'));
+  document.getElementById('layer' + type.charAt(0).toUpperCase() + type.slice(1)).classList.add('active');
+  if (currentLayer) leafletMap.removeLayer(currentLayer);
+  currentLayer = L.tileLayer(tileLayers[type], { attribution: tileAttr[type], maxZoom: 18 });
+  currentLayer.addTo(leafletMap);
+}
+
+// ── Tabs ──
+function showTab(t) {
+  ['search','map','charts','compare'].forEach(id => {
+    const panel = document.getElementById(id+'Panel');
+    if (panel) panel.style.display = id===t ? 'block':'none';
+    const tab = document.getElementById('htab-'+id);
+    if (tab) tab.classList.toggle('active', id===t);
+  });
+  // Show/hide search hero
+  document.getElementById('searchHero').style.display = t === 'search' ? 'block' : 'none';
+  
+  if (t === 'compare') renderCmp();
+  if (t === 'map') {
+    setTimeout(() => {
+      initMap();
+      leafletMap.invalidateSize();
+    }, 100);
+  }
+}
+</script>
+</body>
+</html>
